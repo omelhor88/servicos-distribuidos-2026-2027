@@ -26,7 +26,6 @@ Os contratos gRPC estão em `src/main/proto`. O Maven gera as classes Java duran
 - **Cancelamento:** o reembolso é idempotente. O lugar só é libertado depois de Contas confirmar o crédito.
 - **Subscrição (funcionalidade 3.1):** o cliente abre um stream gRPC para uma refeição esgotada. O servidor guarda o stream numa fila FIFO e a chamada regressa sem manter uma thread bloqueada por subscritor. Quando um lugar fica livre, Marcações reserva-o ao primeiro subscritor, executa o débito e envia-lhe uma notificação; os restantes recebem o evento e continuam na fila.
 - **Ordem e notificações:** a fila e os números de chegada são protegidos pelo mesmo lock. Um executor único serializa os débitos e os envios de eventos, evitando chamadas concorrentes no mesmo stream.
-- **Ordem e notificações:** a fila e os números de chegada são protegidos pelo mesmo lock. Um executor único serializa os débitos e os envios de eventos.
 - **Concorrência:** os locks protegem apenas o estado local de cada serviço. As chamadas gRPC a outros serviços são feitas sem manter o lock local.
 
 > **Limitação:** como o enunciado exige estado em memória e esta versão não usa replicação nem armazenamento durável, a terminação abrupta de um processo perde o estado que esse processo mantinha. Esta versão trata alguns timeouts e repetições sem duplicar movimentos, mas não recupera dados após perda total da memória de um serviço. A tolerância a falhas de componentes (funcionalidade 3.2) não está incluída. A funcionalidade avançada escolhida é a 3.1.
