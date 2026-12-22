@@ -154,7 +154,7 @@ public class MarcacoesServer {
         @Override public void subscrever(SubscreverRequest p,StreamObserver<EventoSubscricao> resposta) {
             @SuppressWarnings("unchecked")
             ServerCallStreamObserver<EventoSubscricao> stream=(ServerCallStreamObserver<EventoSubscricao>)resposta;
-            Subscritor s=new Subscritor(p,stream);
+            Subscritor s=new Subscritor(p,stream,refeicao.getPrecoCentimos());
             stream.setOnCancelHandler(()->removerSubscritor(s));
 
             if(p.getPedidoId().isBlank()||p.getUtilizador().isBlank()||p.getCantina().isBlank()
@@ -378,10 +378,10 @@ public class MarcacoesServer {
             final ServerCallStreamObserver<EventoSubscricao> stream;
             volatile boolean ativo=true;
             long ordem;
-            Subscritor(SubscreverRequest p,ServerCallStreamObserver<EventoSubscricao> stream) {
+            Subscritor(SubscreverRequest p,ServerCallStreamObserver<EventoSubscricao> stream,long preco) {
                 pedidoId=p.getPedidoId();utilizador=p.getUtilizador();cantina=p.getCantina();
                 dia=p.getDia();refeicao=p.getRefeicao();chave=Util.chave(cantina,dia,refeicao);
-                this.stream=stream;preco=0;
+                this.stream=stream;this.preco=preco;
             }
         }
 
