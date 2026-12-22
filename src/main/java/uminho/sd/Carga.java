@@ -14,8 +14,11 @@ import java.util.concurrent.atomic.AtomicReference;
 
 /** Lanca clientes concorrentes e verifica os invariantes no fim de cada ensaio. */
 public class Carga {
-    public static void main(String[] a)throws Exception{
-        if(a.length<8){System.out.println("Uso: Carga <registo> <cantina> <AAAA-MM-DD> <refeicao> <capacidade> <clientes> <saldo_centimos> <preco_centimos>");return;}
+    public static void main(String[] args)throws Exception{
+        if(args.length<7){System.out.println("Uso: Carga <cantina> <AAAA-MM-DD> <refeicao> <capacidade> <clientes> <saldo_centimos> <preco_centimos>");return;}
+        String[] a=new String[args.length+1];
+        a[0]=Util.REGISTO_POR_OMISSAO;
+        System.arraycopy(args,0,a,1,args.length);
         String reg=a[0],cantina=a[1],dia=a[2],ref=a[3];int cap=Integer.parseInt(a[4]),n=Integer.parseInt(a[5]);
         long saldoInicial=Long.parseLong(a[6]),preco=Long.parseLong(a[7]);
         if(cap<0||n<=0||saldoInicial<0||preco<=0)throw new IllegalArgumentException("Parametros invalidos");
