@@ -154,7 +154,7 @@ public class MarcacoesServer {
         @Override public void subscrever(SubscreverRequest p,StreamObserver<EventoSubscricao> resposta) {
             @SuppressWarnings("unchecked")
             ServerCallStreamObserver<EventoSubscricao> stream=(ServerCallStreamObserver<EventoSubscricao>)resposta;
-            Subscritor s=new Subscritor(p,stream,refeicao.getPrecoCentimos());
+            Subscritor s=new Subscritor(p,stream,0);
             stream.setOnCancelHandler(()->removerSubscritor(s));
 
             if(p.getPedidoId().isBlank()||p.getUtilizador().isBlank()||p.getCantina().isBlank()
