@@ -25,9 +25,10 @@ Os contratos gRPC estão em `src/main/proto`. O Maven gera as classes Java duran
 - **Débito sem marcação:** Marcações só pede o débito depois de reservar um lugar. Se a chamada a Contas terminar por timeout, o lugar fica `PENDENTE` e não é libertado: a resposta pode ter-se perdido depois de o débito ter sido aplicado. O cliente deve repetir o mesmo `pedido_id`.
 - **Cancelamento:** o reembolso é idempotente. O lugar só é libertado depois de Contas confirmar o crédito.
 - **Lista de espera:** uma chamada `Marcar` pode ficar bloqueada até surgir um lugar ou expirar o prazo. O cancelamento sinaliza a condição; a chamada que estava à espera reserva o lugar e executa o débito antes de responder.
+- **Ordem e notificações:** a fila e os números de chegada são protegidos pelo mesmo lock. Um executor único serializa os débitos e os envios de eventos, evitando chamadas concorrentes no mesmo stream.
 - **Concorrência:** os locks protegem apenas o estado local de cada serviço. As chamadas gRPC a outros serviços são feitas sem manter o lock local.
 
-> **Limitação:** como o enunciado exige estado em memória e esta versão não usa replicação nem armazenamento durável, a terminação abrupta de um processo perde o estado que esse processo mantinha. Esta versão trata alguns timeouts e repetições sem duplicar movimentos, mas não recupera dados após perda total da memória de um serviço. A tolerância a falhas de componentes é uma funcionalidade avançada opcional e não está incluída nesta primeira versão.
+> **Limitação:** como o enunciado exige estado em memória e esta versão não usa replicação nem armazenamento durável, a terminação abrupta de um processo perde o estado que esse processo mantinha. Esta versão trata alguns timeouts e repetições sem duplicar movimentos, mas não recupera dados após perda total da memória de um serviço. A tolerância a falhas de componentes (funcionalidade 3.2) não está incluída. A funcionalidade avançada escolhida é a 3.1.
 
 ## Requisitos
 
@@ -95,6 +96,21 @@ CantinaTeste 2027-01-05 almoco 10 50 2000 450
 O gerador cria uma ementa e capacidade próprias para o ensaio, cria uma conta por cliente e lança pedidos em paralelo. No fim verifica capacidade, saldos não negativos, correspondência entre débitos e marcações confirmadas e repetição do mesmo pedido.
 
 Argumentos: `cantina dia refeicao capacidade numero_clientes saldo_inicial_centimos preco_centimos`.
+
+## Ensaio da funcionalidade 3.1 — ordem FIFO
+
+Cria uma configuração **Application** adicional:
+
+- **Main class:** `uminho.sd.CargaSubscricoes`
+- **Program arguments:**
+
+```text
+CantinaTeste 2027-01-05 almoco 5 2000 450
+```
+
+O ensaio ocupa inicialmente a única vaga e lança cinco subscrições concorrentes. Regista a ordem atribuída pelo servidor, cancela sucessivamente as marcações e verifica que cada vaga é atribuída ao subscritor seguinte nessa ordem.
+
+Argumentos: `cantina dia refeicao numero_subscritores saldo_inicial_centimos preco_centimos`.
 
 ## Estrutura
 
