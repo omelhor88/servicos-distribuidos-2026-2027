@@ -13,7 +13,7 @@ Quatro processos independentes:
 | `ContasServer` | 50053 | Saldos e operações monetárias |
 | `MarcacoesServer` | 50054 | Capacidades, lugares ocupados, marcações e lista de espera |
 
-Cada serviço mantém o seu estado na sua própria memória. Não existem mapas, ficheiros ou bases de dados partilhados. A descoberta é feita pelo serviço de registo; o único endereço conhecido por omissão pelos processos é o do registo (`localhost:50051`). O endereço e o porto de cada processo podem ser alterados nos argumentos de arranque.
+Cada serviço mantém o seu estado na sua própria memória. Não existem mapas, ficheiros ou bases de dados partilhados. A descoberta é feita pelo serviço de registo; o único endereço conhecido por omissão pelos processos é o do registo (`localhost:50051`).
 
 Os contratos gRPC estão em `src/main/proto`. O Maven gera as classes Java durante a compilação.
 
@@ -27,74 +27,118 @@ Os contratos gRPC estão em `src/main/proto`. O Maven gera as classes Java duran
 - **Lista de espera:** uma chamada `Marcar` pode ficar bloqueada até surgir um lugar ou expirar o prazo. O cancelamento sinaliza a condição; a chamada que estava à espera reserva o lugar e executa o débito antes de responder.
 - **Concorrência:** os locks protegem apenas o estado local de cada serviço. As chamadas gRPC a outros serviços são feitas sem manter o lock local.
 
-> **Limitação:** como o enunciado exige estado em memória e esta versão não usa replicação nem armazenamento durável, a terminação abrupta de um processo perde o estado que esse processo mantinha. A implementação trata timeouts e repetição de pedidos sem duplicar movimentos, mas não recupera dados após perda total da memória de um serviço. A tolerância a falhas de componentes é uma funcionalidade avançada opcional e não está incluída nesta primeira versão.
+> **Limitação:** como o enunciado exige estado em memória e esta versão não usa replicação nem armazenamento durável, a terminação abrupta de um processo perde o estado que esse processo mantinha. Esta versão trata alguns timeouts e repetições sem duplicar movimentos, mas não recupera dados após perda total da memória de um serviço. A tolerância a falhas de componentes é uma funcionalidade avançada opcional e não está incluída nesta primeira versão.
 
 ## Requisitos
 
-- JDK 17 instalado e `java`/`javac` no PATH.
-- Maven instalado e `mvn` no PATH.
+- JDK 17 instalado.
+- Maven instalado.
+- IntelliJ IDEA com o projeto aberto como projeto Maven.
 - A primeira compilação necessita de acesso à Internet para descarregar dependências.
 
-## Compilar no Windows
+## Compilar
 
-Na pasta raiz:
+No terminal integrado do IntelliJ, na pasta raiz do projeto:
 
-```bat
+```powershell
 mvn clean compile
 ```
 
+O Maven gera as classes Java dos ficheiros `.proto` e compila o projeto. Espera por `BUILD SUCCESS` antes de iniciar os servidores.
+
 ## Arrancar os serviços
 
-Abrir quatro terminais na pasta do projeto e executar pela ordem indicada:
+Abre **quatro separadores de terminal** no IntelliJ. Executa um comando em cada terminal, pela ordem indicada. Mantém os quatro terminais abertos.
 
-```bat
-mvn exec:java -Dexec.mainClass=uminho.sd.RegistoServer
-mvn exec:java -Dexec.mainClass=uminho.sd.EmentasServer
-mvn exec:java -Dexec.mainClass=uminho.sd.ContasServer
-mvn exec:java -Dexec.mainClass=uminho.sd.MarcacoesServer
+Terminal 1 — Registo:
+
+```powershell
+mvn exec:java "-Dexec.mainClass=uminho.sd.RegistoServer"
+```
+
+Terminal 2 — Ementas:
+
+```powershell
+mvn exec:java "-Dexec.mainClass=uminho.sd.EmentasServer"
+```
+
+Terminal 3 — Contas:
+
+```powershell
+mvn exec:java "-Dexec.mainClass=uminho.sd.ContasServer"
+```
+
+Terminal 4 — Marcações:
+
+```powershell
+mvn exec:java "-Dexec.mainClass=uminho.sd.MarcacoesServer"
 ```
 
 O registo tem de arrancar primeiro. Ementas e Contas registam-se no arranque. Marcações descobre Ementas e Contas no registo e regista-se também.
 
-Para indicar outro endereço do registo e outra porta do próprio serviço:
+## Comandos do cliente
 
-```bat
-mvn exec:java -Dexec.mainClass=uminho.sd.EmentasServer -Dexec.args="localhost:50051 51052"
+Abre um quinto terminal. Os valores monetários são indicados em **cêntimos** (450 significa 4,50 €). A data usa `AAAA-MM-DD`.
+
+Listar os serviços registados:
+
+```powershell
+mvn exec:java "-Dexec.mainClass=uminho.sd.Cliente" "-Dexec.args=servicos localhost:50051"
 ```
 
-Também existe `scripts/iniciar.bat`, que abre os quatro processos em janelas separadas.
+Criar conta para a Ana com 20,00 €:
 
-## Preparar dados de demonstração
-
-Os valores monetários são indicados em **cêntimos** (450 significa 4,50 €). A data usa `AAAA-MM-DD`. Os comandos do cliente recebem primeiro o endereço do registo:
-
-```bat
-mvn exec:java -Dexec.mainClass=uminho.sd.Cliente -Dexec.args="servicos localhost:50051"
-mvn exec:java -Dexec.mainClass=uminho.sd.Cliente -Dexec.args="criar-conta localhost:50051 ana 2000"
-mvn exec:java -Dexec.mainClass=uminho.sd.Cliente -Dexec.args="ementa localhost:50051 Gualtar 2027-01-05 almoco 450"
-mvn exec:java -Dexec.mainClass=uminho.sd.Cliente -Dexec.args="capacidade localhost:50051 Gualtar 2027-01-05 almoco 2"
+```powershell
+mvn exec:java "-Dexec.mainClass=uminho.sd.Cliente" "-Dexec.args=criar-conta localhost:50051 ana 2000"
 ```
 
-## Marcar, consultar e cancelar
+Adicionar almoço na cantina de Gualtar, por 4,50 €:
 
-```bat
-mvn exec:java -Dexec.mainClass=uminho.sd.Cliente -Dexec.args="marcar localhost:50051 pedido-001 ana Gualtar 2027-01-05 almoco"
-mvn exec:java -Dexec.mainClass=uminho.sd.Cliente -Dexec.args="listar localhost:50051 Gualtar 2027-01-05 almoco"
-mvn exec:java -Dexec.mainClass=uminho.sd.Cliente -Dexec.args="cancelar localhost:50051 pedido-001"
-mvn exec:java -Dexec.mainClass=uminho.sd.Cliente -Dexec.args="saldo localhost:50051 ana"
+```powershell
+mvn exec:java "-Dexec.mainClass=uminho.sd.Cliente" "-Dexec.args=ementa localhost:50051 Gualtar 2027-01-05 almoco 450"
 ```
 
-Para esperar até 30 segundos por um lugar, acrescentar `30` no fim do comando `marcar`. O pedido fica bloqueado durante a espera. Quando outra marcação é cancelada, o pedido em espera tenta concluir a marcação e o débito antes de devolver a resposta.
+Definir dois lugares:
+
+```powershell
+mvn exec:java "-Dexec.mainClass=uminho.sd.Cliente" "-Dexec.args=capacidade localhost:50051 Gualtar 2027-01-05 almoco 2"
+```
+
+Criar uma marcação (o identificador do pedido também identifica a marcação):
+
+```powershell
+mvn exec:java "-Dexec.mainClass=uminho.sd.Cliente" "-Dexec.args=marcar localhost:50051 pedido-001 ana Gualtar 2027-01-05 almoco"
+```
+
+Listar marcações:
+
+```powershell
+mvn exec:java "-Dexec.mainClass=uminho.sd.Cliente" "-Dexec.args=listar localhost:50051 Gualtar 2027-01-05 almoco"
+```
+
+Consultar saldo:
+
+```powershell
+mvn exec:java "-Dexec.mainClass=uminho.sd.Cliente" "-Dexec.args=saldo localhost:50051 ana"
+```
+
+Cancelar a marcação `pedido-001`:
+
+```powershell
+mvn exec:java "-Dexec.mainClass=uminho.sd.Cliente" "-Dexec.args=cancelar localhost:50051 pedido-001"
+```
+
+Para esperar até 30 segundos por um lugar, acrescenta `30` no fim do comando `marcar`. O pedido fica bloqueado durante a espera. Quando outra marcação é cancelada, o pedido em espera tenta concluir a marcação e o débito antes de devolver a resposta.
 
 ## Gerador de carga
 
 O gerador cria uma ementa e capacidade próprias para o ensaio, cria uma conta por cliente e lança pedidos em paralelo. No fim verifica capacidade, saldos não negativos, correspondência entre débitos e marcações confirmadas e repetição do mesmo pedido.
 
-```bat
-mvn exec:java -Dexec.mainClass=uminho.sd.Carga -Dexec.args="localhost:50051 CantinaTeste 2027-01-05 almoco 10 50 2000 450"
+```powershell
+mvn exec:java "-Dexec.mainClass=uminho.sd.Carga" "-Dexec.args=localhost:50051 CantinaTeste 2027-01-05 almoco 10 50 2000 450"
 ```
 
-Argumentos: `registo cantina dia refeicao capacidade numero_clientes saldo_inicial_centimos preco_centimos`. Existe também `scripts/testar-carga.bat`.
+Argumentos: `registo cantina dia refeicao capacidade numero_clientes saldo_inicial_centimos preco_centimos`.
 
 ## Estrutura
 
