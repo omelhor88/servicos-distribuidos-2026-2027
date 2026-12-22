@@ -1,0 +1,18 @@
+syntax = "proto3";
+package sd;
+option java_multiple_files = true;
+option java_package = "uminho.sd";
+service Marcacoes {
+  rpc DefinirCapacidade (CapacidadeRequest) returns (OperacaoMarcacaoReply);
+  rpc Marcar (MarcarRequest) returns (MarcarReply);
+  rpc Cancelar (CancelarRequest) returns (OperacaoMarcacaoReply);
+  rpc Listar (ListarMarcacoesRequest) returns (ListarMarcacoesReply);
+}
+message CapacidadeRequest { string cantina = 1; string dia = 2; string refeicao = 3; int32 capacidade = 4; }
+message OperacaoMarcacaoReply { bool sucesso = 1; string mensagem = 2; }
+message MarcarRequest { string pedido_id = 1; string utilizador = 2; string cantina = 3; string dia = 4; string refeicao = 5; int32 espera_segundos = 6; }
+message MarcarReply { bool sucesso = 1; string mensagem = 2; string marcacao_id = 3; string estado = 4; int64 preco_centimos = 5; }
+message CancelarRequest { string marcacao_id = 1; string pedido_id = 2; }
+message ListarMarcacoesRequest { string cantina = 1; string dia = 2; string refeicao = 3; }
+message MarcacaoInfo { string marcacao_id = 1; string utilizador = 2; string cantina = 3; string dia = 4; string refeicao = 5; string estado = 6; int64 preco_centimos = 7; }
+message ListarMarcacoesReply { repeated MarcacaoInfo marcacoes = 1; int32 capacidade = 2; int32 ocupados = 3; }
