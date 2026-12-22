@@ -65,11 +65,14 @@ public class Cliente {
             System.out.println((r.getSucesso()?"SUCESSO":"NAO CONCLUIDA")+" | "+r.getMensagem()+" | id="+r.getMarcacaoId()+" | estado="+r.getEstado());}finally{Util.pararCanal(c);}
     }
     private static void subscrever(String reg,String[] a) throws InterruptedException {
-        exigir(a,7,"subscrever <pedido_id> <utilizador> <cantina> <AAAA-MM-DD> <refeicao>");
+        exigir(a,7,"subscrever <pedido_id> <utilizador> <cantina> <AAAA-MM-DD> <refeicao> [prazo_segundos]");
         ManagedChannel c=Util.canal(Util.resolver(reg,"marcacoes"));
         CountDownLatch fim=new CountDownLatch(1);
+        int prazo=a.length>7?Integer.parseInt(a[7]):60;
+        if(prazo<=0)throw new IllegalArgumentException("O prazo da subscricao tem de ser positivo.");
         SubscreverRequest pedido=SubscreverRequest.newBuilder()
-            .setPedidoId(a[2]).setUtilizador(a[3]).setCantina(a[4]).setDia(a[5]).setRefeicao(a[6]).build();
+            .setPedidoId(a[2]).setUtilizador(a[3]).setCantina(a[4]).setDia(a[5]).setRefeicao(a[6])
+            .setPrazoSegundos(prazo).build();
         MarcacoesGrpc.newStub(c).subscrever(pedido,new StreamObserver<EventoSubscricao>() {
             @Override public void onNext(EventoSubscricao e) {
                 System.out.println("Evento "+e.getSequencia()+" | "+e.getTipo()
@@ -89,7 +92,7 @@ public class Cliente {
                 fim.countDown();
             }
         });
-        System.out.println("Subscricao enviada. O cliente fica a receber notificacoes; termina quando receber uma atribuicao ou erro.");
+        System.out.println("Subscricao enviada. Prazo maximo: "+prazo+" segundos. Termina quando receber uma atribuicao, erro ou expiracao.");
         try { fim.await(); }
         finally { Util.pararCanal(c); }
     }
@@ -117,7 +120,7 @@ public class Cliente {
         System.out.println("  ementa <cantina> <AAAA-MM-DD> <refeicao> <preco_centimos>");
         System.out.println("  capacidade <cantina> <AAAA-MM-DD> <refeicao> <lugares>");
         System.out.println("  marcar <pedido_id> <utilizador> <cantina> <AAAA-MM-DD> <refeicao>");
-        System.out.println("  subscrever <pedido_id> <utilizador> <cantina> <AAAA-MM-DD> <refeicao>");
+        System.out.println("  subscrever <pedido_id> <utilizador> <cantina> <AAAA-MM-DD> <refeicao> [prazo_segundos]");
         System.out.println("  cancelar <marcacao_id> | listar <cantina> <AAAA-MM-DD> <refeicao>");
         System.out.println("Valores monetarios em centimos (450 = 4,50 EUR).");
     }
