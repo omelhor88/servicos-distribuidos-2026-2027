@@ -1,0 +1,16 @@
+syntax = "proto3";
+package sd;
+option java_multiple_files = true;
+option java_package = "uminho.sd";
+service Contas {
+  rpc CriarConta (CriarContaRequest) returns (ContaReply);
+  rpc Carregar (MovimentoRequest) returns (ContaReply);
+  rpc Debitar (MovimentoRequest) returns (ContaReply);
+  rpc Creditar (MovimentoRequest) returns (ContaReply);
+  rpc ConsultarSaldo (ConsultarSaldoRequest) returns (ConsultarSaldoReply);
+}
+message CriarContaRequest { string utilizador = 1; int64 saldo_inicial_centimos = 2; }
+message MovimentoRequest { string utilizador = 1; int64 valor_centimos = 2; string operacao_id = 3; }
+message ContaReply { bool sucesso = 1; string mensagem = 2; int64 saldo_centimos = 3; }
+message ConsultarSaldoRequest { string utilizador = 1; }
+message ConsultarSaldoReply { bool encontrada = 1; int64 saldo_centimos = 2; }
