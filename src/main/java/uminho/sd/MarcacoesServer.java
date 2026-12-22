@@ -177,6 +177,7 @@ public class MarcacoesServer {
                 enviarEFechar(s,evento("ERRO","A refeicao nao existe na ementa",p.getPedidoId(),"","RECUSADA",0,0,0));
                 return;
             }
+            s.preco=refeicao.getPrecoCentimos();
 
             String chave=Util.chave(p.getCantina(),p.getDia(),p.getRefeicao());
             lock.lock();
@@ -374,7 +375,7 @@ public class MarcacoesServer {
 
         private static class Subscritor {
             final String pedidoId,utilizador,cantina,dia,refeicao,chave;
-            final long preco;
+            long preco;
             final ServerCallStreamObserver<EventoSubscricao> stream;
             volatile boolean ativo=true;
             long ordem;
