@@ -14,6 +14,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
@@ -47,6 +49,11 @@ public class MarcacoesServer {
 
         // Um unico executor serializa os envios e os debitos de atribuicoes.
         // Nenhuma thread fica parada a aguardar uma vaga.
+        private final ScheduledExecutorService expirador=Executors.newSingleThreadScheduledExecutor(r->{
+            Thread t=new Thread(r,"marcacoes-expiracao-subscricoes");
+            t.setDaemon(true);
+            return t;
+        });
         private final ExecutorService despachante=Executors.newSingleThreadExecutor(r->{
             Thread t=new Thread(r,"marcacoes-notificacoes");
             t.setDaemon(true);
@@ -213,6 +220,9 @@ public class MarcacoesServer {
                 s.ordem=++proximaOrdem;
                 filas.computeIfAbsent(chave,k->new ArrayDeque<>()).addLast(s);
                 subscricoesPorPedido.put(p.getPedidoId(),s);
+                if(p.getPrazoSegundos()>0){
+                    s.expiracao=expirador.schedule(()->expirarSubscritor(s),p.getPrazoSegundos(),TimeUnit.SECONDS);
+                }
                 // O ACK e enviado antes de libertar o lock; qualquer evento posterior
                 // sera enviado pelo executor, preservando a ordem no stream.
                 enviar(s,evento("SUBSCRICAO_REGISTADA","Subscricao registada; a aguardar pela sua vez",
@@ -226,8 +236,28 @@ public class MarcacoesServer {
                 Deque<Subscritor> fila=filas.get(s.chave);
                 if(fila!=null)fila.remove(s);
                 subscricoesPorPedido.remove(s.pedidoId,s);
+                if(s.expiracao!=null)s.expiracao.cancel(false);
                 s.ativo=false;
             }finally{lock.unlock();}
+        }
+
+        /** Remove uma subscricao cujo prazo terminou, sem reservar uma thread enquanto espera. */
+        private void expirarSubscritor(Subscritor s) {
+            boolean expirou=false;
+            long sequencia=0;
+            lock.lock();
+            try{
+                if(subscricoesPorPedido.remove(s.pedidoId,s)){
+                    Deque<Subscritor> fila=filas.get(s.chave);
+                    if(fila!=null)fila.remove(s);
+                    sequencia=++proximaSequencia;
+                    expirou=true;
+                }
+            }finally{lock.unlock();}
+            if(expirou){
+                enviarEFechar(s,evento("PRAZO_EXPIRADO","O prazo da subscricao terminou",
+                    s.pedidoId,"","EXPIRADA",0,s.ordem,sequencia));
+            }
         }
 
         /** Liberta a reserva de um debito recusado e promove o proximo subscritor, se existir. */
@@ -278,6 +308,7 @@ public class MarcacoesServer {
                 Subscritor proximo=fila.pollFirst();
                 if(!proximo.ativo)continue;
                 subscricoesPorPedido.remove(proximo.pedidoId,proximo);
+                if(proximo.expiracao!=null)proximo.expiracao.cancel(false);
                 MarcarRequest pedido=MarcarRequest.newBuilder().setPedidoId(proximo.pedidoId)
                     .setUtilizador(proximo.utilizador).setCantina(proximo.cantina).setDia(proximo.dia)
                     .setRefeicao(proximo.refeicao).build();
@@ -380,6 +411,7 @@ public class MarcacoesServer {
             long preco;
             final ServerCallStreamObserver<EventoSubscricao> stream;
             volatile boolean ativo=true;
+            ScheduledFuture<?> expiracao;
             long ordem;
             Subscritor(SubscreverRequest p,ServerCallStreamObserver<EventoSubscricao> stream,long preco) {
                 pedidoId=p.getPedidoId();utilizador=p.getUtilizador();cantina=p.getCantina();
