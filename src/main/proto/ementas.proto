@@ -1,0 +1,15 @@
+syntax = "proto3";
+package sd;
+option java_multiple_files = true;
+option java_package = "uminho.sd";
+service Ementas {
+  rpc AdicionarRefeicao (RefeicaoRequest) returns (OperacaoReply);
+  rpc ConsultarRefeicao (ConsultarRefeicaoRequest) returns (ConsultarRefeicaoReply);
+  rpc ListarRefeicoes (ListarRefeicoesRequest) returns (ListarRefeicoesReply);
+}
+message RefeicaoRequest { string cantina = 1; string dia = 2; string refeicao = 3; int64 preco_centimos = 4; }
+message OperacaoReply { bool sucesso = 1; string mensagem = 2; }
+message ConsultarRefeicaoRequest { string cantina = 1; string dia = 2; string refeicao = 3; }
+message ConsultarRefeicaoReply { bool encontrada = 1; string cantina = 2; string dia = 3; string refeicao = 4; int64 preco_centimos = 5; }
+message ListarRefeicoesRequest { string cantina = 1; string dia = 2; }
+message ListarRefeicoesReply { repeated ConsultarRefeicaoReply refeicoes = 1; }
