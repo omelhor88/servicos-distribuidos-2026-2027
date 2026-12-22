@@ -13,7 +13,7 @@ Quatro processos independentes:
 | `ContasServer` | 50053 | Saldos e operações monetárias |
 | `MarcacoesServer` | 50054 | Capacidades, lugares ocupados, marcações e lista de espera |
 
-Cada serviço mantém o seu estado na sua própria memória. Não existem mapas, ficheiros ou bases de dados partilhados. A descoberta é feita pelo serviço de registo; o único endereço conhecido por omissão pelos processos é o do registo (`localhost:50051`).
+Cada serviço mantém o seu estado na sua própria memória. Não existem mapas, ficheiros ou bases de dados partilhados. A descoberta é feita pelo serviço de registo; o único endereço conhecido por omissão pelos processos é o do registo (`localhost:50051`), definido uma única vez em `Util.REGISTO_POR_OMISSAO`. O Cliente e o gerador de carga usam esse valor automaticamente, sem o pedir nos argumentos. Os restantes serviços são descobertos pelo nome lógico através do registo.
 
 Os contratos gRPC estão em `src/main/proto`. O Maven gera as classes Java durante a compilação.
 
