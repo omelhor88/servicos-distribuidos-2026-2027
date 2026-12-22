@@ -77,7 +77,7 @@ public class CargaSubscricoes {
                         ManagedChannel canal=Util.canal(enderecoMarcacoes);
                         canais.put(u,canal);
                         SubscreverRequest pedido=SubscreverRequest.newBuilder().setPedidoId("fifo_pedido_"+u)
-                            .setUtilizador(u).setCantina(cantina).setDia(dia).setRefeicao(ref).build();
+                            .setUtilizador(u).setCantina(cantina).setDia(dia).setRefeicao(ref).setPrazoSegundos(60).build();
                         MarcacoesGrpc.newStub(canal).subscrever(pedido,new StreamObserver<EventoSubscricao>() {
                             @Override public void onNext(EventoSubscricao e){
                                 if(e.getTipo().equals("SUBSCRICAO_REGISTADA")){
