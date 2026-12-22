@@ -79,9 +79,9 @@ Exemplos de argumentos:
 | Listar marcações | `listar Gualtar 2027-01-05 almoco` |
 | Consultar saldo | `saldo ana` |
 | Cancelar marcação | `cancelar pedido-001` |
-| Subscrever refeição esgotada | `subscrever pedido-002 bruno Gualtar 2027-01-05 almoco` |
+| Subscrever refeição esgotada | `subscrever pedido-002 bruno Gualtar 2027-01-05 almoco 60` |
 
-Os valores monetários são indicados em **cêntimos** (450 significa 4,50 €). A data usa o formato `AAAA-MM-DD`. O comando `subscrever` mantém o cliente ligado ao stream até receber a atribuição da vaga ou um erro. Para deixar de esperar, interrompe essa configuração no IntelliJ. O comando `marcar` é uma tentativa imediata; para esperar por uma refeição esgotada, usa `subscrever`.
+Os valores monetários são indicados em **cêntimos** (450 significa 4,50 €). A data usa o formato `AAAA-MM-DD`. O comando `subscrever` mantém o cliente ligado ao stream sem bloquear uma thread do servidor. O último argumento é o prazo máximo em segundos (opcional; por omissão, 60). Quando o prazo expira, o servidor remove a subscrição e envia `PRAZO_EXPIRADO`. Também podes cancelar a subscrição interrompendo a configuração no IntelliJ. O comando `marcar` é uma tentativa imediata; para esperar por uma refeição esgotada, usa `subscrever`.
 
 ## Gerador de carga
 
