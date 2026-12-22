@@ -11,7 +11,7 @@ Quatro processos independentes:
 | `RegistoServer` | 50051 | Nome lógico → endereço gRPC |
 | `EmentasServer` | 50052 | Refeições, cantinas, dias e preços |
 | `ContasServer` | 50053 | Saldos e operações monetárias |
-| `MarcacoesServer` | 50054 | Capacidades, lugares ocupados, marcações e lista de espera |
+| `MarcacoesServer` | 50054 | Capacidades, marcações e subscrições FIFO |
 
 Cada serviço mantém o seu estado na sua própria memória. Não existem mapas, ficheiros ou bases de dados partilhados. A descoberta é feita pelo serviço de registo; o único endereço conhecido por omissão pelos processos é o do registo (`localhost:50051`), definido uma única vez em `Util.REGISTO_POR_OMISSAO`. O Cliente e o gerador de carga usam esse valor automaticamente, sem o pedir nos argumentos. Os restantes serviços são descobertos pelo nome lógico através do registo.
 
@@ -24,8 +24,9 @@ Os contratos gRPC estão em `src/main/proto`. O Maven gera as classes Java duran
 - **Idempotência:** cada débito/crédito tem `operacao_id`; cada marcação tem `pedido_id`. Os resultados dos movimentos são guardados no serviço de Contas e repetidos sem voltar a alterar o saldo.
 - **Débito sem marcação:** Marcações só pede o débito depois de reservar um lugar. Se a chamada a Contas terminar por timeout, o lugar fica `PENDENTE` e não é libertado: a resposta pode ter-se perdido depois de o débito ter sido aplicado. O cliente deve repetir o mesmo `pedido_id`.
 - **Cancelamento:** o reembolso é idempotente. O lugar só é libertado depois de Contas confirmar o crédito.
-- **Lista de espera:** uma chamada `Marcar` pode ficar bloqueada até surgir um lugar ou expirar o prazo. O cancelamento sinaliza a condição; a chamada que estava à espera reserva o lugar e executa o débito antes de responder.
+- **Subscrição (funcionalidade 3.1):** o cliente abre um stream gRPC para uma refeição esgotada. O servidor guarda o stream numa fila FIFO e a chamada regressa sem manter uma thread bloqueada por subscritor. Quando um lugar fica livre, Marcações reserva-o ao primeiro subscritor, executa o débito e envia-lhe uma notificação; os restantes recebem o evento e continuam na fila.
 - **Ordem e notificações:** a fila e os números de chegada são protegidos pelo mesmo lock. Um executor único serializa os débitos e os envios de eventos, evitando chamadas concorrentes no mesmo stream.
+- **Ordem e notificações:** a fila e os números de chegada são protegidos pelo mesmo lock. Um executor único serializa os débitos e os envios de eventos.
 - **Concorrência:** os locks protegem apenas o estado local de cada serviço. As chamadas gRPC a outros serviços são feitas sem manter o lock local.
 
 > **Limitação:** como o enunciado exige estado em memória e esta versão não usa replicação nem armazenamento durável, a terminação abrupta de um processo perde o estado que esse processo mantinha. Esta versão trata alguns timeouts e repetições sem duplicar movimentos, mas não recupera dados após perda total da memória de um serviço. A tolerância a falhas de componentes (funcionalidade 3.2) não está incluída. A funcionalidade avançada escolhida é a 3.1.
@@ -79,8 +80,9 @@ Exemplos de argumentos:
 | Listar marcações | `listar Gualtar 2027-01-05 almoco` |
 | Consultar saldo | `saldo ana` |
 | Cancelar marcação | `cancelar pedido-001` |
+| Subscrever refeição esgotada | `subscrever pedido-002 bruno Gualtar 2027-01-05 almoco` |
 
-Os valores monetários são indicados em **cêntimos** (450 significa 4,50 €). A data usa o formato `AAAA-MM-DD`. Para esperar até 30 segundos por um lugar, acrescenta `30` no fim dos argumentos de `marcar`.
+Os valores monetários são indicados em **cêntimos** (450 significa 4,50 €). A data usa o formato `AAAA-MM-DD`. O comando `subscrever` mantém o cliente ligado ao stream até receber a atribuição da vaga ou um erro. Para deixar de esperar, interrompe essa configuração no IntelliJ. O comando `marcar` é uma tentativa imediata; para esperar por uma refeição esgotada, usa `subscrever`.
 
 ## Gerador de carga
 
@@ -122,6 +124,7 @@ src/main/java/uminho/sd/
   MarcacoesServer.java
   Cliente.java
   Carga.java
+  CargaSubscricoes.java
   Util.java
 src/main/proto/
   registo.proto
