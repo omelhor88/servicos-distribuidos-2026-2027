@@ -27,6 +27,7 @@ message SubscreverRequest {
   string cantina = 3;
   string dia = 4;
   string refeicao = 5;
+  int32 prazo_segundos = 6;
 }
 message EventoSubscricao {
   string tipo = 1;
