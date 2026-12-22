@@ -343,11 +343,13 @@ public class MarcacoesServer {
                 .setOrdemChegada(ordem).setSequencia(sequencia).build();
         }
 
-        private static void enviar(Subscritor s,EventoSubscricao e) {
+        private void enviar(Subscritor s,EventoSubscricao e) {
+            boolean falhou=false;
             synchronized(s){
                 if(!s.ativo)return;
-                try{s.stream.onNext(e);}catch(RuntimeException ex){s.ativo=false;}
+                try{s.stream.onNext(e);}catch(RuntimeException ex){s.ativo=false;falhou=true;}
             }
+            if(falhou)removerSubscritor(s);
         }
 
         private static void enviarEFechar(Subscritor s,EventoSubscricao e) {
