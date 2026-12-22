@@ -46,99 +46,55 @@ mvn clean compile
 
 O Maven gera as classes Java dos ficheiros `.proto` e compila o projeto. Espera por `BUILD SUCCESS` antes de iniciar os servidores.
 
-## Arrancar os serviços
+## Arrancar os serviços no IntelliJ IDEA
 
-Abre **quatro separadores de terminal** no IntelliJ. Executa um comando em cada terminal, pela ordem indicada. Mantém os quatro terminais abertos.
+Cria uma configuração do tipo **Application** para cada classe principal. Deixa **Program arguments** vazio em todos os quatro servidores:
 
-Terminal 1 — Registo:
+| Nome da configuração | Main class | Program arguments |
+|---|---|---|
+| RegistoServer | `uminho.sd.RegistoServer` | vazio |
+| EmentasServer | `uminho.sd.EmentasServer` | vazio |
+| ContasServer | `uminho.sd.ContasServer` | vazio |
+| MarcacoesServer | `uminho.sd.MarcacoesServer` | vazio |
 
-```powershell
-mvn exec:java "-Dexec.mainClass=uminho.sd.RegistoServer"
-```
+Executa pela ordem: RegistoServer, EmentasServer, ContasServer e MarcacoesServer. Mantém os quatro processos em execução.
 
-Terminal 2 — Ementas:
+## Configuração do Cliente
 
-```powershell
-mvn exec:java "-Dexec.mainClass=uminho.sd.EmentasServer"
-```
+Cria uma configuração **Application** com:
 
-Terminal 3 — Contas:
+- **Main class:** `uminho.sd.Cliente`
+- **Program arguments:** os argumentos da operação, sem endereço do registo.
 
-```powershell
-mvn exec:java "-Dexec.mainClass=uminho.sd.ContasServer"
-```
+Exemplos de argumentos:
 
-Terminal 4 — Marcações:
+| Operação | Program arguments |
+|---|---|
+| Listar serviços | `servicos` |
+| Criar conta | `criar-conta ana 2000` |
+| Adicionar almoço | `ementa Gualtar 2027-01-05 almoco 450` |
+| Definir dois lugares | `capacidade Gualtar 2027-01-05 almoco 2` |
+| Marcar refeição | `marcar pedido-001 ana Gualtar 2027-01-05 almoco` |
+| Listar marcações | `listar Gualtar 2027-01-05 almoco` |
+| Consultar saldo | `saldo ana` |
+| Cancelar marcação | `cancelar pedido-001` |
 
-```powershell
-mvn exec:java "-Dexec.mainClass=uminho.sd.MarcacoesServer"
-```
-
-O registo tem de arrancar primeiro. Ementas e Contas registam-se no arranque. Marcações descobre Ementas e Contas no registo e regista-se também.
-
-## Comandos do cliente
-
-Abre um quinto terminal. Os valores monetários são indicados em **cêntimos** (450 significa 4,50 €). A data usa `AAAA-MM-DD`.
-
-Listar os serviços registados:
-
-```powershell
-mvn exec:java "-Dexec.mainClass=uminho.sd.Cliente" "-Dexec.args=servicos localhost:50051"
-```
-
-Criar conta para a Ana com 20,00 €:
-
-```powershell
-mvn exec:java "-Dexec.mainClass=uminho.sd.Cliente" "-Dexec.args=criar-conta localhost:50051 ana 2000"
-```
-
-Adicionar almoço na cantina de Gualtar, por 4,50 €:
-
-```powershell
-mvn exec:java "-Dexec.mainClass=uminho.sd.Cliente" "-Dexec.args=ementa localhost:50051 Gualtar 2027-01-05 almoco 450"
-```
-
-Definir dois lugares:
-
-```powershell
-mvn exec:java "-Dexec.mainClass=uminho.sd.Cliente" "-Dexec.args=capacidade localhost:50051 Gualtar 2027-01-05 almoco 2"
-```
-
-Criar uma marcação (o identificador do pedido também identifica a marcação):
-
-```powershell
-mvn exec:java "-Dexec.mainClass=uminho.sd.Cliente" "-Dexec.args=marcar localhost:50051 pedido-001 ana Gualtar 2027-01-05 almoco"
-```
-
-Listar marcações:
-
-```powershell
-mvn exec:java "-Dexec.mainClass=uminho.sd.Cliente" "-Dexec.args=listar localhost:50051 Gualtar 2027-01-05 almoco"
-```
-
-Consultar saldo:
-
-```powershell
-mvn exec:java "-Dexec.mainClass=uminho.sd.Cliente" "-Dexec.args=saldo localhost:50051 ana"
-```
-
-Cancelar a marcação `pedido-001`:
-
-```powershell
-mvn exec:java "-Dexec.mainClass=uminho.sd.Cliente" "-Dexec.args=cancelar localhost:50051 pedido-001"
-```
-
-Para esperar até 30 segundos por um lugar, acrescenta `30` no fim do comando `marcar`. O pedido fica bloqueado durante a espera. Quando outra marcação é cancelada, o pedido em espera tenta concluir a marcação e o débito antes de devolver a resposta.
+Os valores monetários são indicados em **cêntimos** (450 significa 4,50 €). A data usa o formato `AAAA-MM-DD`. Para esperar até 30 segundos por um lugar, acrescenta `30` no fim dos argumentos de `marcar`.
 
 ## Gerador de carga
 
-O gerador cria uma ementa e capacidade próprias para o ensaio, cria uma conta por cliente e lança pedidos em paralelo. No fim verifica capacidade, saldos não negativos, correspondência entre débitos e marcações confirmadas e repetição do mesmo pedido.
+Cria outra configuração **Application** com:
 
-```powershell
-mvn exec:java "-Dexec.mainClass=uminho.sd.Carga" "-Dexec.args=localhost:50051 CantinaTeste 2027-01-05 almoco 10 50 2000 450"
+- **Main class:** `uminho.sd.Carga`
+- **Program arguments:**
+
+```text
+CantinaTeste 2027-01-05 almoco 10 50 2000 450
 ```
 
-Argumentos: `registo cantina dia refeicao capacidade numero_clientes saldo_inicial_centimos preco_centimos`.
+O gerador cria uma ementa e capacidade próprias para o ensaio, cria uma conta por cliente e lança pedidos em paralelo. No fim verifica capacidade, saldos não negativos, correspondência entre débitos e marcações confirmadas e repetição do mesmo pedido.
+
+Argumentos: `cantina dia refeicao capacidade numero_clientes saldo_inicial_centimos preco_centimos`.
 
 ## Estrutura
 
