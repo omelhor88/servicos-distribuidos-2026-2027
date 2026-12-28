@@ -27,9 +27,9 @@ public class Carga {
         ManagedChannel ce=Util.canal(e),cc=Util.canal(c),cm=Util.canal(m);
         try{
             OperacaoReply er=EmentasGrpc.newBlockingStub(ce).adicionarRefeicao(RefeicaoRequest.newBuilder()
-                .setCantina(cantinaTeste).setDia(dia).setRefeicao(ref).setPrato("Prato de teste").setPrecoCentimos(preco).build());
+                .setCantina(cantinaTeste).setDia(dia).setRefeicao(ref).setPratoId("p1").setPrato("Prato de teste").setPrecoCentimos(preco).build());
             if(!er.getSucesso())throw new IllegalStateException(er.getMensagem());
-            OperacaoMarcacaoReply cr=MarcacoesGrpc.newBlockingStub(cm).definirCapacidade(CapacidadeRequest.newBuilder().setCantina(cantinaTeste).setDia(dia).setRefeicao(ref).setCapacidade(cap).build());
+            OperacaoMarcacaoReply cr=MarcacoesGrpc.newBlockingStub(cm).definirCapacidade(CapacidadeRequest.newBuilder().setCantina(cantinaTeste).setDia(dia).setRefeicao(ref).setPratoId("p1").setCapacidade(cap).build());
             if(!cr.getSucesso())throw new IllegalStateException(cr.getMensagem());
             List<String> users=new ArrayList<>();
             for(int i=0;i<n;i++){String u="carga_"+sufixo+"_"+i;users.add(u);
@@ -40,12 +40,12 @@ public class Carga {
             for(int i=0;i<n;i++){final int ix=i;pool.submit(()->{ManagedChannel canal=null;try{
                 inicio.await();canal=Util.canal(m);
                 MarcarReply r=MarcacoesGrpc.newBlockingStub(canal).withDeadlineAfter(15,TimeUnit.SECONDS).marcar(MarcarRequest.newBuilder()
-                    .setPedidoId("carga_"+sufixo+"_pedido_"+ix).setUtilizador(users.get(ix)).setCantina(cantinaTeste).setDia(dia).setRefeicao(ref).build());
+                    .setPedidoId("carga_"+sufixo+"_pedido_"+ix).setUtilizador(users.get(ix)).setCantina(cantinaTeste).setDia(dia).setRefeicao(ref).setPratoId("p1").build());
                 if(r.getSucesso())ok.incrementAndGet();else falhas.incrementAndGet();
             }catch(Throwable t){erro.compareAndSet(null,t);falhas.incrementAndGet();}finally{Util.pararCanal(canal);fim.countDown();}});}
             long t0=System.currentTimeMillis();inicio.countDown();if(!fim.await(60,TimeUnit.SECONDS))throw new IllegalStateException("Ensaio excedeu 60 segundos");
             pool.shutdownNow();long duracao=System.currentTimeMillis()-t0;
-            ListarMarcacoesReply lista=MarcacoesGrpc.newBlockingStub(cm).listar(ListarMarcacoesRequest.newBuilder().setCantina(cantinaTeste).setDia(dia).setRefeicao(ref).build());
+            ListarMarcacoesReply lista=MarcacoesGrpc.newBlockingStub(cm).listar(ListarMarcacoesRequest.newBuilder().setCantina(cantinaTeste).setDia(dia).setRefeicao(ref).setPratoId("p1").build());
             int confirmadas=0;Map<String,String> estado=new HashMap<>();MarcacaoInfo primeira=null;
             for(MarcacaoInfo x:lista.getMarcacoesList()){if(x.getEstado().equals("CONFIRMADA")){confirmadas++;if(primeira==null)primeira=x;}estado.put(x.getUtilizador(),x.getEstado());}
             List<String> violacoes=new ArrayList<>();
