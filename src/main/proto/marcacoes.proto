@@ -12,13 +12,13 @@ service Marcacoes {
   rpc Subscrever (SubscreverRequest) returns (stream EventoSubscricao);
 }
 
-message CapacidadeRequest { string cantina = 1; string dia = 2; string refeicao = 3; int32 capacidade = 4; }
+message CapacidadeRequest { string cantina = 1; string dia = 2; string refeicao = 3; int32 capacidade = 4; string prato_id = 5; }
 message OperacaoMarcacaoReply { bool sucesso = 1; string mensagem = 2; }
-message MarcarRequest { string pedido_id = 1; string utilizador = 2; string cantina = 3; string dia = 4; string refeicao = 5; int32 espera_segundos = 6; }
+message MarcarRequest { string pedido_id = 1; string utilizador = 2; string cantina = 3; string dia = 4; string refeicao = 5; int32 espera_segundos = 6; string prato_id = 7; }
 message MarcarReply { bool sucesso = 1; string mensagem = 2; string marcacao_id = 3; string estado = 4; int64 preco_centimos = 5; }
 message CancelarRequest { string marcacao_id = 1; string pedido_id = 2; }
-message ListarMarcacoesRequest { string cantina = 1; string dia = 2; string refeicao = 3; }
-message MarcacaoInfo { string marcacao_id = 1; string utilizador = 2; string cantina = 3; string dia = 4; string refeicao = 5; string estado = 6; int64 preco_centimos = 7; }
+message ListarMarcacoesRequest { string cantina = 1; string dia = 2; string refeicao = 3; string prato_id = 4; }
+message MarcacaoInfo { string marcacao_id = 1; string utilizador = 2; string cantina = 3; string dia = 4; string refeicao = 5; string estado = 6; int64 preco_centimos = 7; string prato_id = 8; string prato = 9; }
 message ListarMarcacoesReply { repeated MarcacaoInfo marcacoes = 1; int32 capacidade = 2; int32 ocupados = 3; }
 
 message SubscreverRequest {
@@ -28,6 +28,7 @@ message SubscreverRequest {
   string dia = 4;
   string refeicao = 5;
   int32 prazo_segundos = 6;
+  string prato_id = 7;
 }
 message EventoSubscricao {
   string tipo = 1;
