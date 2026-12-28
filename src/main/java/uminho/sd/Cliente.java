@@ -23,6 +23,7 @@ public class Cliente {
                 case "saldo" -> saldo(registo,a);
                 case "ementa" -> ementa(registo,a);
                 case "ementas" -> ementas(registo,a);
+                case "cantinas" -> cantinas(registo);
                 case "capacidade" -> capacidade(registo,a);
                 case "marcar" -> marcar(registo,a);
                 case "subscrever" -> subscrever(registo,a);
@@ -50,12 +51,12 @@ public class Cliente {
             System.out.println(r.getEncontrada()?"Saldo: "+euros(r.getSaldoCentimos()):"Conta inexistente");}finally{Util.pararCanal(c);}
     }
     private static void ementa(String reg,String[] a){
-        exigir(a,7,"ementa <cantina> <AAAA-MM-DD> <almoco|jantar> <prato> <preco_centimos>");
+        exigir(a,8,"ementa <cantina> <AAAA-MM-DD> <almoco|jantar> <prato_id> <prato> <preco_centimos>");
         ManagedChannel c=Util.canal(Util.resolver(reg,"ementas"));
         try{
             OperacaoReply r=EmentasGrpc.newBlockingStub(c).adicionarRefeicao(RefeicaoRequest.newBuilder()
-                .setCantina(a[2]).setDia(a[3]).setRefeicao(a[4]).setPrato(a[5])
-                .setPrecoCentimos(Long.parseLong(a[6])).build());
+                .setCantina(a[2]).setDia(a[3]).setRefeicao(a[4]).setPratoId(a[5]).setPrato(a[6])
+                .setPrecoCentimos(Long.parseLong(a[7])).build());
             System.out.println(r.getMensagem());
         }finally{Util.pararCanal(c);}
     }
@@ -71,30 +72,31 @@ public class Cliente {
             }
             System.out.println("Ementa de "+a[2]+" em "+a[3]+":");
             for(ConsultarRefeicaoReply f:r.getRefeicoesList()){
-                System.out.println(f.getRefeicao()+" | "+f.getPrato()+" | "+euros(f.getPrecoCentimos()));
+                System.out.println(f.getRefeicao()+" | id="+f.getPratoId()+" | "+f.getPrato()+" | "+euros(f.getPrecoCentimos()));
             }
         }finally{Util.pararCanal(c);}
     }
+    private static void cantinas(String reg){ ManagedChannel c=Util.canal(Util.resolver(reg,"ementas")); try { ListarRefeicoesReply r=EmentasGrpc.newBlockingStub(c).listarRefeicoes(ListarRefeicoesRequest.getDefaultInstance()); java.util.Set<String> n=new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER); for(ConsultarRefeicaoReply f:r.getRefeicoesList())n.add(f.getCantina()); if(n.isEmpty())System.out.println("Ainda nao existem cantinas."); else n.forEach(System.out::println); } finally { Util.pararCanal(c); } }
     private static void capacidade(String reg,String[] a){
-        exigir(a,6,"capacidade <cantina> <AAAA-MM-DD> <refeicao> <lugares>");ManagedChannel c=Util.canal(Util.resolver(reg,"marcacoes"));
-        try{OperacaoMarcacaoReply r=MarcacoesGrpc.newBlockingStub(c).definirCapacidade(CapacidadeRequest.newBuilder().setCantina(a[2]).setDia(a[3]).setRefeicao(a[4]).setCapacidade(Integer.parseInt(a[5])).build());System.out.println(r.getMensagem());}finally{Util.pararCanal(c);}
+        exigir(a,7,"capacidade <cantina> <AAAA-MM-DD> <refeicao> <prato_id> <lugares>");ManagedChannel c=Util.canal(Util.resolver(reg,"marcacoes"));
+        try{OperacaoMarcacaoReply r=MarcacoesGrpc.newBlockingStub(c).definirCapacidade(CapacidadeRequest.newBuilder().setCantina(a[2]).setDia(a[3]).setRefeicao(a[4]).setPratoId(a[5]).setCapacidade(Integer.parseInt(a[6])).build());System.out.println(r.getMensagem());}finally{Util.pararCanal(c);}
     }
     private static void marcar(String reg,String[] a){
-        exigir(a,7,"marcar <pedido_id> <utilizador> <cantina> <AAAA-MM-DD> <refeicao> [espera_segundos]");
-        int espera=a.length>7?Integer.parseInt(a[7]):0;ManagedChannel c=Util.canal(Util.resolver(reg,"marcacoes"));
+        exigir(a,8,"marcar <pedido_id> <utilizador> <cantina> <AAAA-MM-DD> <refeicao> <prato_id>");
+        int espera=0;ManagedChannel c=Util.canal(Util.resolver(reg,"marcacoes"));
         try{MarcarReply r=MarcacoesGrpc.newBlockingStub(c).withDeadlineAfter(Math.max(10,espera+8),TimeUnit.SECONDS)
-            .marcar(MarcarRequest.newBuilder().setPedidoId(a[2]).setUtilizador(a[3]).setCantina(a[4]).setDia(a[5]).setRefeicao(a[6]).setEsperaSegundos(espera).build());
+            .marcar(MarcarRequest.newBuilder().setPedidoId(a[2]).setUtilizador(a[3]).setCantina(a[4]).setDia(a[5]).setRefeicao(a[6]).setPratoId(a[7]).setEsperaSegundos(espera).build());
             System.out.println((r.getSucesso()?"SUCESSO":"NAO CONCLUIDA")+" | "+r.getMensagem()+" | id="+r.getMarcacaoId()+" | estado="+r.getEstado());}finally{Util.pararCanal(c);}
     }
     private static void subscrever(String reg,String[] a) throws InterruptedException {
-        exigir(a,7,"subscrever <pedido_id> <utilizador> <cantina> <AAAA-MM-DD> <refeicao> [prazo_segundos]");
+        exigir(a,8,"subscrever <pedido_id> <utilizador> <cantina> <AAAA-MM-DD> <refeicao> <prato_id> [prazo_segundos]");
         ManagedChannel c=Util.canal(Util.resolver(reg,"marcacoes"));
         CountDownLatch fim=new CountDownLatch(1);
-        int prazo=a.length>7?Integer.parseInt(a[7]):60;
+        int prazo=a.length>8?Integer.parseInt(a[8]):60;
         if(prazo<=0)throw new IllegalArgumentException("O prazo da subscricao tem de ser positivo.");
         SubscreverRequest pedido=SubscreverRequest.newBuilder()
             .setPedidoId(a[2]).setUtilizador(a[3]).setCantina(a[4]).setDia(a[5]).setRefeicao(a[6])
-            .setPrazoSegundos(prazo).build();
+            .setPratoId(a[7]).setPrazoSegundos(prazo).build();
         MarcacoesGrpc.newStub(c).subscrever(pedido,new StreamObserver<EventoSubscricao>() {
             @Override public void onNext(EventoSubscricao e) {
                 System.out.println("Evento "+e.getSequencia()+" | "+e.getTipo()
@@ -137,12 +139,12 @@ public class Cliente {
     private static void exigir(String[] a,int n,String uso){if(a.length<n)throw new IllegalArgumentException("Uso: Cliente "+uso);}
     private static void ajuda(){
         System.out.println("Cliente <comando> <argumentos...> (registo: "+Util.REGISTO_POR_OMISSAO+")");
-        System.out.println("  servicos | criar-conta <utilizador> <saldo_centimos>");
+        System.out.println("  servicos | cantinas | criar-conta <utilizador> <saldo_centimos>");
         System.out.println("  carregar <utilizador> <valor_centimos> <operacao_id> | saldo <utilizador>");
-        System.out.println("  ementa <cantina> <AAAA-MM-DD> <almoco|jantar> <prato> <preco_centimos>");
+        System.out.println("  ementa <cantina> <AAAA-MM-DD> <almoco|jantar> <prato_id> <prato> <preco_centimos>");
         System.out.println("  ementas <cantina> <AAAA-MM-DD>");
         System.out.println("  capacidade <cantina> <AAAA-MM-DD> <refeicao> <lugares>");
-        System.out.println("  marcar <pedido_id> <utilizador> <cantina> <AAAA-MM-DD> <refeicao>");
+        System.out.println("  marcar <pedido_id> <utilizador> <cantina> <AAAA-MM-DD> <refeicao> <prato_id>");
         System.out.println("  subscrever <pedido_id> <utilizador> <cantina> <AAAA-MM-DD> <refeicao> [prazo_segundos]");
         System.out.println("  cancelar <marcacao_id> | listar <cantina> <AAAA-MM-DD> <refeicao>");
         System.out.println("Valores monetarios em centimos (450 = 4,50 EUR).");
