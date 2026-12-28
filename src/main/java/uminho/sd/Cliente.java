@@ -143,10 +143,10 @@ public class Cliente {
         System.out.println("  carregar <utilizador> <valor_centimos> <operacao_id> | saldo <utilizador>");
         System.out.println("  ementa <cantina> <AAAA-MM-DD> <almoco|jantar> <prato_id> <prato> <preco_centimos>");
         System.out.println("  ementas <cantina> <AAAA-MM-DD>");
-        System.out.println("  capacidade <cantina> <AAAA-MM-DD> <refeicao> <lugares>");
+        System.out.println("  capacidade <cantina> <AAAA-MM-DD> <refeicao> <prato_id> <lugares>");
         System.out.println("  marcar <pedido_id> <utilizador> <cantina> <AAAA-MM-DD> <refeicao> <prato_id>");
-        System.out.println("  subscrever <pedido_id> <utilizador> <cantina> <AAAA-MM-DD> <refeicao> [prazo_segundos]");
-        System.out.println("  cancelar <marcacao_id> | listar <cantina> <AAAA-MM-DD> <refeicao>");
+        System.out.println("  subscrever <pedido_id> <utilizador> <cantina> <AAAA-MM-DD> <refeicao> <prato_id> [prazo_segundos]");
+        System.out.println("  cancelar <marcacao_id> | listar <cantina> <AAAA-MM-DD> <refeicao> <prato_id>");
         System.out.println("Valores monetarios em centimos (450 = 4,50 EUR).");
     }
 }
