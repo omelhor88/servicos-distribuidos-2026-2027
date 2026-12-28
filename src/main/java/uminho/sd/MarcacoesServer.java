@@ -351,7 +351,7 @@ public class MarcacoesServer {
 
         @Override public void listar(ListarMarcacoesRequest p,StreamObserver<ListarMarcacoesReply> r) {
             ListarMarcacoesReply.Builder b=ListarMarcacoesReply.newBuilder();
-            String chave=Util.chave(p.getCantina(),p.getDia(),p.getRefeicao());
+            String chave=Util.chave(p.getCantina(),p.getDia(),p.getRefeicao())+"|"+p.getPratoId();
             lock.lock();
             try{
                 if(!p.getCantina().isBlank()&&!p.getDia().isBlank()&&!p.getRefeicao().isBlank())
@@ -360,6 +360,7 @@ public class MarcacoesServer {
                     .filter(m->p.getCantina().isBlank()||m.cantina.equalsIgnoreCase(p.getCantina()))
                     .filter(m->p.getDia().isBlank()||m.dia.equals(p.getDia()))
                     .filter(m->p.getRefeicao().isBlank()||m.refeicao.equalsIgnoreCase(p.getRefeicao()))
+                    .filter(m->p.getPratoId().isBlank()||m.pratoId.equals(p.getPratoId()))
                     .forEach(m->b.addMarcacoes(MarcacaoInfo.newBuilder().setMarcacaoId(m.id).setUtilizador(m.utilizador)
                         .setCantina(m.cantina).setDia(m.dia).setRefeicao(m.refeicao).setEstado(m.estado)
                         .setPrecoCentimos(m.preco).setPratoId(m.pratoId).setPrato(m.prato)));
