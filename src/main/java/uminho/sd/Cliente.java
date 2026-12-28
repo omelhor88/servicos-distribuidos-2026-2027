@@ -50,8 +50,14 @@ public class Cliente {
             System.out.println(r.getEncontrada()?"Saldo: "+euros(r.getSaldoCentimos()):"Conta inexistente");}finally{Util.pararCanal(c);}
     }
     private static void ementa(String reg,String[] a){
-        exigir(a,6,"ementa <cantina> <AAAA-MM-DD> <refeicao> <preco_centimos>");ManagedChannel c=Util.canal(Util.resolver(reg,"ementas"));
-        try{OperacaoReply r=EmentasGrpc.newBlockingStub(c).adicionarRefeicao(RefeicaoRequest.newBuilder().setCantina(a[2]).setDia(a[3]).setRefeicao(a[4]).setPrecoCentimos(Long.parseLong(a[5])).build());System.out.println(r.getMensagem());}finally{Util.pararCanal(c);}
+        exigir(a,7,"ementa <cantina> <AAAA-MM-DD> <almoco|jantar> <prato> <preco_centimos>");
+        ManagedChannel c=Util.canal(Util.resolver(reg,"ementas"));
+        try{
+            OperacaoReply r=EmentasGrpc.newBlockingStub(c).adicionarRefeicao(RefeicaoRequest.newBuilder()
+                .setCantina(a[2]).setDia(a[3]).setRefeicao(a[4]).setPrato(a[5])
+                .setPrecoCentimos(Long.parseLong(a[6])).build());
+            System.out.println(r.getMensagem());
+        }finally{Util.pararCanal(c);}
     }
     private static void capacidade(String reg,String[] a){
         exigir(a,6,"capacidade <cantina> <AAAA-MM-DD> <refeicao> <lugares>");ManagedChannel c=Util.canal(Util.resolver(reg,"marcacoes"));
@@ -117,7 +123,7 @@ public class Cliente {
         System.out.println("Cliente <comando> <argumentos...> (registo: "+Util.REGISTO_POR_OMISSAO+")");
         System.out.println("  servicos | criar-conta <utilizador> <saldo_centimos>");
         System.out.println("  carregar <utilizador> <valor_centimos> <operacao_id> | saldo <utilizador>");
-        System.out.println("  ementa <cantina> <AAAA-MM-DD> <refeicao> <preco_centimos>");
+        System.out.println("  ementa <cantina> <AAAA-MM-DD> <almoco|jantar> <prato> <preco_centimos>");
         System.out.println("  capacidade <cantina> <AAAA-MM-DD> <refeicao> <lugares>");
         System.out.println("  marcar <pedido_id> <utilizador> <cantina> <AAAA-MM-DD> <refeicao>");
         System.out.println("  subscrever <pedido_id> <utilizador> <cantina> <AAAA-MM-DD> <refeicao> [prazo_segundos]");
