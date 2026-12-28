@@ -126,8 +126,8 @@ public class Cliente {
         try{OperacaoMarcacaoReply r=MarcacoesGrpc.newBlockingStub(c).cancelar(CancelarRequest.newBuilder().setMarcacaoId(a[2]).setPedidoId("cancelar:"+a[2]).build());System.out.println(r.getMensagem());}finally{Util.pararCanal(c);}
     }
     private static void listar(String reg,String[] a){
-        exigir(a,5,"listar <cantina> <AAAA-MM-DD> <refeicao>");ManagedChannel c=Util.canal(Util.resolver(reg,"marcacoes"));
-        try{ListarMarcacoesReply r=MarcacoesGrpc.newBlockingStub(c).listar(ListarMarcacoesRequest.newBuilder().setCantina(a[2]).setDia(a[3]).setRefeicao(a[4]).build());
+        exigir(a,6,"listar <cantina> <AAAA-MM-DD> <refeicao> <prato_id>");ManagedChannel c=Util.canal(Util.resolver(reg,"marcacoes"));
+        try{ListarMarcacoesReply r=MarcacoesGrpc.newBlockingStub(c).listar(ListarMarcacoesRequest.newBuilder().setCantina(a[2]).setDia(a[3]).setRefeicao(a[4]).setPratoId(a[5]).build());
             System.out.println("Lugares ocupados: "+r.getOcupados()+"/"+r.getCapacidade());
             for(MarcacaoInfo m:r.getMarcacoesList())System.out.println(m.getMarcacaoId()+" | "+m.getUtilizador()+" | "+m.getEstado()+" | "+euros(m.getPrecoCentimos()));
         }finally{Util.pararCanal(c);}
