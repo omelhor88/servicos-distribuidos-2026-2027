@@ -48,10 +48,10 @@ public class CargaSubscricoes {
         try{
             OperacaoReply refeicao=EmentasGrpc.newBlockingStub(ce).adicionarRefeicao(
                 RefeicaoRequest.newBuilder().setCantina(cantina).setDia(dia).setRefeicao(ref)
-                    .setPrato("Prato de teste").setPrecoCentimos(preco).build());
+                    .setPratoId("p1").setPrato("Prato de teste").setPrecoCentimos(preco).build());
             if(!refeicao.getSucesso())throw new IllegalStateException(refeicao.getMensagem());
             OperacaoMarcacaoReply capacidade=MarcacoesGrpc.newBlockingStub(cm).definirCapacidade(
-                CapacidadeRequest.newBuilder().setCantina(cantina).setDia(dia).setRefeicao(ref).setCapacidade(1).build());
+                CapacidadeRequest.newBuilder().setCantina(cantina).setDia(dia).setRefeicao(ref).setPratoId("p1").setCapacidade(1).build());
             if(!capacidade.getSucesso())throw new IllegalStateException(capacidade.getMensagem());
 
             ContaReply contaDono=ContasGrpc.newBlockingStub(cc).criarConta(
@@ -67,7 +67,7 @@ public class CargaSubscricoes {
             }
 
             MarcarReply primeira=MarcacoesGrpc.newBlockingStub(cm).marcar(MarcarRequest.newBuilder()
-                .setPedidoId("fifo_ocupacao_"+sufixo).setUtilizador(dono).setCantina(cantina).setDia(dia).setRefeicao(ref).build());
+                .setPedidoId("fifo_ocupacao_"+sufixo).setUtilizador(dono).setCantina(cantina).setDia(dia).setRefeicao(ref).setPratoId("p1").build());
             if(!primeira.getSucesso())throw new IllegalStateException("Nao foi possivel ocupar a vaga inicial: "+primeira.getMensagem());
 
             for(String u:utilizadores){
@@ -77,7 +77,7 @@ public class CargaSubscricoes {
                         ManagedChannel canal=Util.canal(enderecoMarcacoes);
                         canais.put(u,canal);
                         SubscreverRequest pedido=SubscreverRequest.newBuilder().setPedidoId("fifo_pedido_"+u)
-                            .setUtilizador(u).setCantina(cantina).setDia(dia).setRefeicao(ref).setPrazoSegundos(60).build();
+                            .setUtilizador(u).setCantina(cantina).setDia(dia).setRefeicao(ref).setPratoId("p1").setPrazoSegundos(60).build();
                         MarcacoesGrpc.newStub(canal).subscrever(pedido,new StreamObserver<EventoSubscricao>() {
                             @Override public void onNext(EventoSubscricao e){
                                 if(e.getTipo().equals("SUBSCRICAO_REGISTADA")){
@@ -140,7 +140,7 @@ public class CargaSubscricoes {
             }
 
             ListarMarcacoesReply lista=MarcacoesGrpc.newBlockingStub(cm).listar(
-                ListarMarcacoesRequest.newBuilder().setCantina(cantina).setDia(dia).setRefeicao(ref).build());
+                ListarMarcacoesRequest.newBuilder().setCantina(cantina).setDia(dia).setRefeicao(ref).setPratoId("p1").build());
             if(lista.getOcupados()!=1||lista.getCapacidade()!=1)
                 throw new IllegalStateException("Ocupacao final incorreta: "+lista.getOcupados()+"/"+lista.getCapacidade());
             String ultimo=ordemEsperada.get(ordemEsperada.size()-1);
