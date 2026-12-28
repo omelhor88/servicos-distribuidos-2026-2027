@@ -10,7 +10,6 @@ public class Cliente {
     public static void main(String[] args) {
         if(args.length<1){ajuda();return;}
         String comando=args[0].toLowerCase();
-        // Mantem a posicao dos argumentos internos: o registo vem de Util.
         String[] a=new String[args.length+1];
         a[0]=comando;
         a[1]=Util.REGISTO_POR_OMISSAO;
@@ -23,6 +22,7 @@ public class Cliente {
                 case "carregar" -> carregar(registo,a);
                 case "saldo" -> saldo(registo,a);
                 case "ementa" -> ementa(registo,a);
+                case "ementas" -> ementas(registo,a);
                 case "capacidade" -> capacidade(registo,a);
                 case "marcar" -> marcar(registo,a);
                 case "subscrever" -> subscrever(registo,a);
@@ -57,6 +57,22 @@ public class Cliente {
                 .setCantina(a[2]).setDia(a[3]).setRefeicao(a[4]).setPrato(a[5])
                 .setPrecoCentimos(Long.parseLong(a[6])).build());
             System.out.println(r.getMensagem());
+        }finally{Util.pararCanal(c);}
+    }
+    private static void ementas(String reg,String[] a){
+        exigir(a,4,"ementas <cantina> <AAAA-MM-DD>");
+        ManagedChannel c=Util.canal(Util.resolver(reg,"ementas"));
+        try{
+            ListarRefeicoesReply r=EmentasGrpc.newBlockingStub(c).listarRefeicoes(
+                ListarRefeicoesRequest.newBuilder().setCantina(a[2]).setDia(a[3]).build());
+            if(r.getRefeicoesCount()==0){
+                System.out.println("Nao existem refeicoes registadas para essa cantina e dia.");
+                return;
+            }
+            System.out.println("Ementa de "+a[2]+" em "+a[3]+":");
+            for(ConsultarRefeicaoReply f:r.getRefeicoesList()){
+                System.out.println(f.getRefeicao()+" | "+f.getPrato()+" | "+euros(f.getPrecoCentimos()));
+            }
         }finally{Util.pararCanal(c);}
     }
     private static void capacidade(String reg,String[] a){
@@ -124,6 +140,7 @@ public class Cliente {
         System.out.println("  servicos | criar-conta <utilizador> <saldo_centimos>");
         System.out.println("  carregar <utilizador> <valor_centimos> <operacao_id> | saldo <utilizador>");
         System.out.println("  ementa <cantina> <AAAA-MM-DD> <almoco|jantar> <prato> <preco_centimos>");
+        System.out.println("  ementas <cantina> <AAAA-MM-DD>");
         System.out.println("  capacidade <cantina> <AAAA-MM-DD> <refeicao> <lugares>");
         System.out.println("  marcar <pedido_id> <utilizador> <cantina> <AAAA-MM-DD> <refeicao>");
         System.out.println("  subscrever <pedido_id> <utilizador> <cantina> <AAAA-MM-DD> <refeicao> [prazo_segundos]");
