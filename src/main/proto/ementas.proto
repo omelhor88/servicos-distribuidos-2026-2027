@@ -13,9 +13,10 @@ message RefeicaoRequest {
   string refeicao = 3;
   int64 preco_centimos = 4;
   string prato = 5;
+  string prato_id = 6;
 }
 message OperacaoReply { bool sucesso = 1; string mensagem = 2; }
-message ConsultarRefeicaoRequest { string cantina = 1; string dia = 2; string refeicao = 3; }
+message ConsultarRefeicaoRequest { string cantina = 1; string dia = 2; string refeicao = 3; string prato_id = 4; }
 message ConsultarRefeicaoReply {
   bool encontrada = 1;
   string cantina = 2;
@@ -23,6 +24,7 @@ message ConsultarRefeicaoReply {
   string refeicao = 4;
   int64 preco_centimos = 5;
   string prato = 6;
+  string prato_id = 7;
 }
 message ListarRefeicoesRequest { string cantina = 1; string dia = 2; }
 message ListarRefeicoesReply { repeated ConsultarRefeicaoReply refeicoes = 1; }
