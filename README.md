@@ -9,7 +9,7 @@ Quatro processos independentes:
 | Processo | Porto por omissão | Estado |
 |---|---:|---|
 | `RegistoServer` | 50051 | Nome lógico → endereço gRPC |
-| `EmentasServer` | 50052 | Refeições, cantinas, dias e preços |
+| `EmentasServer` | 50052 | Refeições, pratos, cantinas, dias e preços |
 | `ContasServer` | 50053 | Saldos e operações monetárias |
 | `MarcacoesServer` | 50054 | Capacidades, marcações e subscrições FIFO |
 
@@ -19,6 +19,7 @@ Os contratos gRPC estão em `src/main/proto`. O Maven gera as classes Java duran
 
 ## Requisitos e decisões
 
+- **Gestão de ementas:** o serviço de Ementas é responsável por registar as refeições disponíveis para marcação. Cada entrada identifica a cantina, o dia, o tipo de refeição (almoço ou jantar), o prato e o preço em cêntimos. O serviço rejeita tipos de refeição diferentes de almoço/jantar e não aceita um prato vazio.
 - **Capacidade:** `ReentrantLock` protege capacidade e ocupação. O lugar é reservado antes do débito; reservas pendentes também ocupam lugar.
 - **Saldo não negativo:** o serviço de Contas verifica e altera o saldo dentro da mesma secção crítica.
 - **Idempotência:** cada débito/crédito tem `operacao_id`; cada marcação tem `pedido_id`. Os resultados dos movimentos são guardados no serviço de Contas e repetidos sem voltar a alterar o saldo.
@@ -73,7 +74,8 @@ Exemplos de argumentos:
 |---|---|
 | Listar serviços | `servicos` |
 | Criar conta | `criar-conta ana 2000` |
-| Adicionar almoço | `ementa Gualtar 2027-01-05 almoco 450` |
+| Adicionar almoço | `ementa Gualtar 2027-01-05 almoco "Frango assado com arroz" 450` |
+| Adicionar jantar | `ementa Gualtar 2027-01-05 jantar "Massa à bolonhesa" 500` |
 | Definir dois lugares | `capacidade Gualtar 2027-01-05 almoco 2` |
 | Marcar refeição | `marcar pedido-001 ana Gualtar 2027-01-05 almoco` |
 | Listar marcações | `listar Gualtar 2027-01-05 almoco` |
@@ -81,7 +83,9 @@ Exemplos de argumentos:
 | Cancelar marcação | `cancelar pedido-001` |
 | Subscrever refeição esgotada | `subscrever pedido-002 bruno Gualtar 2027-01-05 almoco 60` |
 
-Os valores monetários são indicados em **cêntimos** (450 significa 4,50 €). A data usa o formato `AAAA-MM-DD`. O comando `subscrever` mantém o cliente ligado ao stream sem bloquear uma thread do servidor. O último argumento é o prazo máximo em segundos (opcional; por omissão, 60). Quando o prazo expira, o servidor remove a subscrição e envia `PRAZO_EXPIRADO`. Também podes cancelar a subscrição interrompendo a configuração no IntelliJ. O comando `marcar` é uma tentativa imediata; para esperar por uma refeição esgotada, usa `subscrever`.
+O comando `ementa` recebe cantina, data, tipo de refeição, prato e preço. O prato deve ser passado como um único argumento; no IntelliJ, coloca-o entre aspas se tiver espaços. Os tipos aceites são `almoco`, `almoço` e `jantar`. Os valores monetários são indicados em **cêntimos** (450 significa 4,50 €). A data usa o formato `AAAA-MM-DD`.
+
+O comando `subscrever` mantém o cliente ligado ao stream sem bloquear uma thread do servidor. O último argumento é o prazo máximo em segundos (opcional; por omissão, 60). Quando o prazo expira, o servidor remove a subscrição e envia `PRAZO_EXPIRADO`. Também podes cancelar a subscrição interrompendo a configuração no IntelliJ. O comando `marcar` é uma tentativa imediata; para esperar por uma refeição esgotada, usa `subscrever`.
 
 ## Gerador de carga
 
@@ -94,9 +98,9 @@ Cria outra configuração **Application** com:
 CantinaTeste 2027-01-05 almoco 10 50 2000 450
 ```
 
-O gerador cria uma ementa e capacidade próprias para o ensaio, cria uma conta por cliente e lança pedidos em paralelo. No fim verifica capacidade, saldos não negativos, correspondência entre débitos e marcações confirmadas e repetição do mesmo pedido.
+O gerador cria uma ementa com o prato de teste e capacidade próprias para o ensaio, cria uma conta por cliente e lança pedidos em paralelo. No fim verifica capacidade, saldos não negativos, correspondência entre débitos e marcações confirmadas e repetição do mesmo pedido.
 
-Argumentos: `cantina dia refeicao capacidade numero_clientes saldo_inicial_centimos preco_centimos`.
+Argumentos: `cantina dia almoco|jantar capacidade numero_clientes saldo_inicial_centimos preco_centimos`.
 
 ## Ensaio da funcionalidade 3.1 — ordem FIFO
 
@@ -109,9 +113,9 @@ Cria uma configuração **Application** adicional:
 CantinaTeste 2027-01-05 almoco 5 2000 450
 ```
 
-O ensaio ocupa inicialmente a única vaga e lança cinco subscrições concorrentes. Regista a ordem atribuída pelo servidor, cancela sucessivamente as marcações e verifica que cada vaga é atribuída ao subscritor seguinte nessa ordem.
+O ensaio ocupa inicialmente a única vaga e lança cinco subscrições concorrentes. Regista a ordem atribuída pelo servidor, cancela sucessivamente as marcações e verifica que cada vaga é atribuída ao subscritor seguinte nessa ordem. A refeição de teste é registada com um prato de teste.
 
-Argumentos: `cantina dia refeicao numero_subscritores saldo_inicial_centimos preco_centimos`.
+Argumentos: `cantina dia almoco|jantar numero_subscritores saldo_inicial_centimos preco_centimos`.
 
 ## Estrutura
 
