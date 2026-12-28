@@ -20,12 +20,12 @@ import java.util.concurrent.atomic.AtomicReference;
 public class CargaSubscricoes {
     public static void main(String[] args) throws Exception {
         if(args.length<6){
-            System.out.println("Uso: CargaSubscricoes <cantina> <AAAA-MM-DD> <refeicao> <numero_subscritores> <saldo_centimos> <preco_centimos>");
+            System.out.println("Uso: CargaSubscricoes <cantina> <AAAA-MM-DD> <almoco|jantar> <numero_subscritores> <saldo_centimos> <preco_centimos>");
             return;
         }
         String reg=Util.REGISTO_POR_OMISSAO;
         String sufixo=Long.toString(System.currentTimeMillis());
-        String cantina=args[0]+"-fifo-"+sufixo,dia=args[1],ref=args[2]+"-fifo";
+        String cantina=args[0]+"-fifo-"+sufixo,dia=args[1],ref=args[2];
         int n=Integer.parseInt(args[3]);
         long saldoInicial=Long.parseLong(args[4]),preco=Long.parseLong(args[5]);
         if(n<2||n>100||saldoInicial<preco||preco<=0)
@@ -47,7 +47,8 @@ public class CargaSubscricoes {
 
         try{
             OperacaoReply refeicao=EmentasGrpc.newBlockingStub(ce).adicionarRefeicao(
-                RefeicaoRequest.newBuilder().setCantina(cantina).setDia(dia).setRefeicao(ref).setPrecoCentimos(preco).build());
+                RefeicaoRequest.newBuilder().setCantina(cantina).setDia(dia).setRefeicao(ref)
+                    .setPrato("Prato de teste").setPrecoCentimos(preco).build());
             if(!refeicao.getSucesso())throw new IllegalStateException(refeicao.getMensagem());
             OperacaoMarcacaoReply capacidade=MarcacoesGrpc.newBlockingStub(cm).definirCapacidade(
                 CapacidadeRequest.newBuilder().setCantina(cantina).setDia(dia).setRefeicao(ref).setCapacidade(1).build());
@@ -66,8 +67,7 @@ public class CargaSubscricoes {
             }
 
             MarcarReply primeira=MarcacoesGrpc.newBlockingStub(cm).marcar(MarcarRequest.newBuilder()
-                .setPedidoId("fifo_ocupacao_"+sufixo).setUtilizador(dono).setCantina(cantina)
-                .setDia(dia).setRefeicao(ref).build());
+                .setPedidoId("fifo_ocupacao_"+sufixo).setUtilizador(dono).setCantina(cantina).setDia(dia).setRefeicao(ref).build());
             if(!primeira.getSucesso())throw new IllegalStateException("Nao foi possivel ocupar a vaga inicial: "+primeira.getMensagem());
 
             for(String u:utilizadores){
