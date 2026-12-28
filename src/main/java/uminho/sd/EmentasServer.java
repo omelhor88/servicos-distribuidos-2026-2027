@@ -25,6 +25,7 @@ public class EmentasServer {
         private final Lock lock=new ReentrantLock();
         private final Map<String,RefeicaoRequest> refeicoes=new LinkedHashMap<>();
 
+        private String chave(String c,String d,String f,String id) { return Util.chave(c,d,f)+"|"+id.trim().toLowerCase(Locale.ROOT); }
         private boolean tipoValido(String tipo) {
             String valor=tipo.trim().toLowerCase(Locale.ROOT);
             return valor.equals("almoco") || valor.equals("almoço") || valor.equals("jantar");
@@ -35,11 +36,12 @@ public class EmentasServer {
                 && !p.getDia().isBlank()
                 && tipoValido(p.getRefeicao())
                 && !p.getPrato().isBlank()
+                && !p.getPratoId().isBlank()
                 && p.getPrecoCentimos()>=0;
             if(ok) {
                 lock.lock();
                 try {
-                    refeicoes.put(Util.chave(p.getCantina(),p.getDia(),p.getRefeicao()),p);
+                    refeicoes.put(chave(p.getCantina(),p.getDia(),p.getRefeicao(),p.getPratoId()),p);
                 } finally {
                     lock.unlock();
                 }
@@ -55,7 +57,7 @@ public class EmentasServer {
             RefeicaoRequest f;
             lock.lock();
             try {
-                f=refeicoes.get(Util.chave(p.getCantina(),p.getDia(),p.getRefeicao()));
+                f=refeicoes.get(chave(p.getCantina(),p.getDia(),p.getRefeicao(),p.getPratoId()));
             } finally {
                 lock.unlock();
             }
@@ -65,7 +67,7 @@ public class EmentasServer {
                     .setDia(f.getDia())
                     .setRefeicao(f.getRefeicao())
                     .setPrato(f.getPrato())
-                    .setPrecoCentimos(f.getPrecoCentimos());
+                    .setPrecoCentimos(f.getPrecoCentimos()).setPratoId(f.getPratoId());
             }
             r.onNext(b.build());
             r.onCompleted();
@@ -84,7 +86,7 @@ public class EmentasServer {
                         .setDia(f.getDia())
                         .setRefeicao(f.getRefeicao())
                         .setPrato(f.getPrato())
-                        .setPrecoCentimos(f.getPrecoCentimos())));
+                        .setPrecoCentimos(f.getPrecoCentimos()).setPratoId(f.getPratoId())));
             } finally {
                 lock.unlock();
             }
