@@ -72,7 +72,7 @@ public class MarcacoesServer {
         }
 
         @Override public void definirCapacidade(CapacidadeRequest p,StreamObserver<OperacaoMarcacaoReply> r) {
-            String k=Util.chave(p.getCantina(),p.getDia(),p.getRefeicao());
+            String k=Util.chave(p.getCantina(),p.getDia(),p.getRefeicao())+"|"+p.getPratoId();
             boolean ok=!p.getCantina().isBlank()&&!p.getDia().isBlank()&&!p.getRefeicao().isBlank()&&p.getCapacidade()>=0;
             String msg=ok?"Capacidade definida":"Dados invalidos";
             lock.lock();
@@ -99,7 +99,7 @@ public class MarcacoesServer {
             ConsultarRefeicaoReply refeicao;
             try{
                 refeicao=ementas.withDeadlineAfter(4,TimeUnit.SECONDS).consultarRefeicao(
-                    ConsultarRefeicaoRequest.newBuilder().setCantina(p.getCantina()).setDia(p.getDia()).setRefeicao(p.getRefeicao()).build());
+                    ConsultarRefeicaoRequest.newBuilder().setCantina(p.getCantina()).setDia(p.getDia()).setRefeicao(p.getRefeicao()).setPratoId(p.getPratoId()).build());
             }catch(StatusRuntimeException e){
                 responder(r,falha("Nao foi possivel consultar Ementas: "+Util.mensagemErro(e)));return;
             }
@@ -107,8 +107,8 @@ public class MarcacoesServer {
                 responder(r,falha("A refeicao nao existe na ementa"));return;
             }
 
-            String chave=Util.chave(p.getCantina(),p.getDia(),p.getRefeicao());
-            String erro=reservarLugar(p,chave,refeicao.getPrecoCentimos());
+            String chave=Util.chave(p.getCantina(),p.getDia(),p.getRefeicao())+"|"+p.getPratoId();
+            String erro=reservarLugar(p,chave,refeicao.getPrecoCentimos(),refeicao.getPrato());
             if(erro!=null){responder(r,falha(erro));return;}
             Marcacao m;
             lock.lock();try{m=marcacoes.get(p.getPedidoId());}finally{lock.unlock();}
@@ -132,7 +132,7 @@ public class MarcacoesServer {
         }
 
         /** Reserva atomicamente um lugar; um pedido novo nunca ultrapassa subscritores. */
-        private String reservarLugar(MarcarRequest p,String chave,long preco) {
+        private String reservarLugar(MarcarRequest p,String chave,long preco,String prato) {
             lock.lock();
             try{
                 Marcacao existente=marcacoes.get(p.getPedidoId());
@@ -147,15 +147,15 @@ public class MarcacoesServer {
                 if(!fila.isEmpty())return "Existem subscritores a espera; a ordem de chegada e respeitada";
                 if(ocupados.getOrDefault(chave,0)>=capacidades.get(chave))
                     return "Refeicao esgotada; use subscrever para receber uma notificacao";
-                ocuparLugarLocked(p,chave,preco);
+                ocuparLugarLocked(p,chave,preco,prato);
                 return null;
             }finally{lock.unlock();}
         }
 
-        private void ocuparLugarLocked(MarcarRequest p,String chave,long preco) {
+        private void ocuparLugarLocked(MarcarRequest p,String chave,long preco,String prato) {
             ocupados.put(chave,ocupados.getOrDefault(chave,0)+1);
             marcacoes.put(p.getPedidoId(),new Marcacao(p.getPedidoId(),p.getUtilizador(),p.getCantina(),
-                p.getDia(),p.getRefeicao(),chave,preco,"PENDENTE"));
+                p.getDia(),p.getRefeicao(),chave,preco,"PENDENTE",p.getPratoId(),prato));
         }
 
         @Override public void subscrever(SubscreverRequest p,StreamObserver<EventoSubscricao> resposta) {
@@ -174,7 +174,7 @@ public class MarcacoesServer {
             try{
                 refeicao=ementas.withDeadlineAfter(4,TimeUnit.SECONDS).consultarRefeicao(
                     ConsultarRefeicaoRequest.newBuilder().setCantina(p.getCantina()).setDia(p.getDia())
-                        .setRefeicao(p.getRefeicao()).build());
+                        .setRefeicao(p.getRefeicao()).setPratoId(p.getPratoId()).build());
             }catch(StatusRuntimeException e){
                 enviarEFechar(s,evento("ERRO","Nao foi possivel consultar Ementas: "+Util.mensagemErro(e),
                     p.getPedidoId(),"","RECUSADA",0,0,0));
@@ -184,9 +184,9 @@ public class MarcacoesServer {
                 enviarEFechar(s,evento("ERRO","A refeicao nao existe na ementa",p.getPedidoId(),"","RECUSADA",0,0,0));
                 return;
             }
-            s.preco=refeicao.getPrecoCentimos();
+            s.preco=refeicao.getPrecoCentimos(); s.prato=refeicao.getPrato();
 
-            String chave=Util.chave(p.getCantina(),p.getDia(),p.getRefeicao());
+            String chave=Util.chave(p.getCantina(),p.getDia(),p.getRefeicao())+"|"+p.getPratoId();
             lock.lock();
             try{
                 if(stream.isCancelled()||!s.ativo)return;
@@ -311,8 +311,8 @@ public class MarcacoesServer {
                 if(proximo.expiracao!=null)proximo.expiracao.cancel(false);
                 MarcarRequest pedido=MarcarRequest.newBuilder().setPedidoId(proximo.pedidoId)
                     .setUtilizador(proximo.utilizador).setCantina(proximo.cantina).setDia(proximo.dia)
-                    .setRefeicao(proximo.refeicao).build();
-                ocuparLugarLocked(pedido,chave,proximo.preco);
+                    .setRefeicao(proximo.refeicao).setPratoId(proximo.pratoId).build();
+                ocuparLugarLocked(pedido,chave,proximo.preco,proximo.prato);
                 long seq=++proximaSequencia;
                 List<Subscritor> restantes=new ArrayList<>(fila);
                 Atribuicao atribuicao=new Atribuicao(proximo,marcacoes.get(proximo.pedidoId),seq,restantes);
@@ -362,7 +362,7 @@ public class MarcacoesServer {
                     .filter(m->p.getRefeicao().isBlank()||m.refeicao.equalsIgnoreCase(p.getRefeicao()))
                     .forEach(m->b.addMarcacoes(MarcacaoInfo.newBuilder().setMarcacaoId(m.id).setUtilizador(m.utilizador)
                         .setCantina(m.cantina).setDia(m.dia).setRefeicao(m.refeicao).setEstado(m.estado)
-                        .setPrecoCentimos(m.preco)));
+                        .setPrecoCentimos(m.preco).setPratoId(m.pratoId).setPrato(m.prato)));
             }finally{lock.unlock();}
             r.onNext(b.build());r.onCompleted();
         }
@@ -407,15 +407,15 @@ public class MarcacoesServer {
         }
 
         private static class Subscritor {
-            final String pedidoId,utilizador,cantina,dia,refeicao,chave;
-            long preco;
+            final String pedidoId,utilizador,cantina,dia,refeicao,chave,pratoId;
+            long preco; String prato;
             final ServerCallStreamObserver<EventoSubscricao> stream;
             volatile boolean ativo=true;
             ScheduledFuture<?> expiracao;
             long ordem;
             Subscritor(SubscreverRequest p,ServerCallStreamObserver<EventoSubscricao> stream,long preco) {
                 pedidoId=p.getPedidoId();utilizador=p.getUtilizador();cantina=p.getCantina();
-                dia=p.getDia();refeicao=p.getRefeicao();chave=Util.chave(cantina,dia,refeicao);
+                dia=p.getDia();refeicao=p.getRefeicao();pratoId=p.getPratoId();chave=Util.chave(cantina,dia,refeicao)+"|"+pratoId;
                 this.stream=stream;this.preco=preco;
             }
         }
@@ -431,11 +431,11 @@ public class MarcacoesServer {
         }
 
         private static class Marcacao {
-            final String id,utilizador,cantina,dia,refeicao,chave;
+            final String id,utilizador,cantina,dia,refeicao,chave,pratoId,prato;
             final long preco;
             String estado;
-            Marcacao(String id,String u,String c,String d,String f,String k,long p,String e) {
-                this.id=id;utilizador=u;cantina=c;dia=d;refeicao=f;chave=k;preco=p;estado=e;
+            Marcacao(String id,String u,String c,String d,String f,String k,long p,String e,String pratoId,String prato) {
+                this.id=id;utilizador=u;cantina=c;dia=d;refeicao=f;chave=k;preco=p;estado=e;this.pratoId=pratoId;this.prato=prato;
             }
         }
     }
