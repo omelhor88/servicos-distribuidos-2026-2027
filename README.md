@@ -75,7 +75,7 @@ Exemplos de argumentos:
 | Listar serviços | `servicos` |
 | Criar conta | `criar-conta ana 2000` |
 | Adicionar almoço | `ementa Gualtar 2027-01-05 almoco "Frango assado com arroz" 450` |
-| Adicionar jantar | `ementa Gualtar 2027-01-05 jantar "Massa à bolonhesa" 500` |
+| Adicionar jantar | `ementa Gualtar 2027-01-05 jantar "Massa à bolonhesa" 500` |\n| Consultar ementa do dia | `ementas Gualtar 2027-01-05` |
 | Definir dois lugares | `capacidade Gualtar 2027-01-05 almoco 2` |
 | Marcar refeição | `marcar pedido-001 ana Gualtar 2027-01-05 almoco` |
 | Listar marcações | `listar Gualtar 2027-01-05 almoco` |
@@ -83,7 +83,7 @@ Exemplos de argumentos:
 | Cancelar marcação | `cancelar pedido-001` |
 | Subscrever refeição esgotada | `subscrever pedido-002 bruno Gualtar 2027-01-05 almoco 60` |
 
-O comando `ementa` recebe cantina, data, tipo de refeição, prato e preço. O prato deve ser passado como um único argumento; no IntelliJ, coloca-o entre aspas se tiver espaços. Os tipos aceites são `almoco`, `almoço` e `jantar`. Os valores monetários são indicados em **cêntimos** (450 significa 4,50 €). A data usa o formato `AAAA-MM-DD`.
+O comando `ementa` recebe cantina, data, tipo de refeição, prato e preço. O comando `ementas` lista os pratos e preços registados para a cantina e dia indicados. O prato deve ser passado como um único argumento; no IntelliJ, coloca-o entre aspas se tiver espaços. Os tipos aceites são `almoco`, `almoço` e `jantar`. Os valores monetários são indicados em **cêntimos** (450 significa 4,50 €). A data usa o formato `AAAA-MM-DD`.
 
 O comando `subscrever` mantém o cliente ligado ao stream sem bloquear uma thread do servidor. O último argumento é o prazo máximo em segundos (opcional; por omissão, 60). Quando o prazo expira, o servidor remove a subscrição e envia `PRAZO_EXPIRADO`. Também podes cancelar a subscrição interrompendo a configuração no IntelliJ. O comando `marcar` é uma tentativa imediata; para esperar por uma refeição esgotada, usa `subscrever`.
 
