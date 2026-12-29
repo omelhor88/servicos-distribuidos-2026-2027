@@ -160,20 +160,20 @@ public class Cliente {
                 System.out.println("Resumo de marcacoes - "+a[2]+" | "+a[3]+" | "+a[4]);
                 int total=0;
                 for(ResumoPrato p:r.getResumoPratosList()){
-                    System.out.println("\\nPrato "+p.getPratoId()+" - "+p.getPrato());
+                    System.out.println();\n                    System.out.println("Prato "+p.getPratoId()+" - "+p.getPrato());
                     System.out.println("Capacidade: "+p.getCapacidade());
                     System.out.println("Lugares ocupados: "+p.getOcupados()+"/"+p.getCapacidade());
                     System.out.println("Marcacoes confirmadas: "+p.getConfirmadas());
                     total+=p.getConfirmadas();
                 }
-                System.out.println("\\nTotal de marcacoes confirmadas: "+total);
+                System.out.println();\n                System.out.println("Total de marcacoes confirmadas: "+total);
             }else if(a.length<=5){
                 System.out.println("Nao existem pratos registados para essa refeicao.");
             }else{
                 System.out.println("Capacidade: "+r.getCapacidade()+" | lugares ocupados: "+r.getOcupados());
             }
             if(r.getMarcacoesCount()>0){
-                System.out.println("\\nDetalhe das marcacoes:");
+                System.out.println();\n                System.out.println("Detalhe das marcacoes:");
                 for(MarcacaoInfo m:r.getMarcacoesList())
                     System.out.println(m.getMarcacaoId()+" | "+m.getUtilizador()+" | "+m.getPratoId()
                         +" - "+m.getPrato()+" | "+m.getEstado()+" | "+euros(m.getPrecoCentimos()));
