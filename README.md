@@ -25,8 +25,8 @@ Main class: `uminho.sd.Cliente`. Os argumentos não incluem o endereço do Regis
 | Listar serviços | `servicos` |
 | Listar cantinas | `cantinas` |
 | Criar conta | `criar-conta ana 2000` |
-| Adicionar prato | `ementa Gualtar 2027-01-05 almoco p1 "Frango assado com arroz" 450` |
-| Adicionar segundo prato | `ementa Gualtar 2027-01-05 almoco p2 "Lasanha vegetariana" 500` |
+| Adicionar prato | `ementa Gualtar 2027-01-05 almoco p1 "Frango assado com arroz" 450 2` |
+| Adicionar segundo prato | `ementa Gualtar 2027-01-05 almoco p2 "Lasanha vegetariana" 500 3` |
 | Consultar ementa | `ementas Gualtar 2027-01-05` |
 | Definir capacidade | `capacidade Gualtar 2027-01-05 almoco p1 2` |
 | Marcar prato escolhido | `marcar pedido-001 ana Gualtar 2027-01-05 almoco p1` |
@@ -35,7 +35,7 @@ Main class: `uminho.sd.Cliente`. Os argumentos não incluem o endereço do Regis
 | Consultar saldo | `saldo ana` |
 | Cancelar marcação | `cancelar pedido-001` |
 
-O comando `ementa` recebe cantina, data, tipo, identificador do prato, nome do prato e preço em cêntimos. Coloca o nome do prato entre aspas quando contém espaços.
+O comando `ementa` recebe cantina, data, tipo, identificador do prato, nome do prato, preço em cêntimos e capacidade. Ao criar a opção no serviço Ementas, o Cliente configura também a capacidade correspondente no serviço Marcações. Coloca o nome do prato entre aspas quando contém espaços. O comando `capacidade` continua disponível para alterar a lotação posteriormente.
 
 ## Testes de carga
 
