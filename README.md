@@ -23,12 +23,12 @@ O comando `ementa` recebe cantina, data, tipo, identificador do prato, nome do p
 
 ## Testes de carga
 
-Main class `uminho.sd.Carga`:
+Carga:
 ```
 CantinaTeste 2027-01-05 almoco 10 50 2000 450
 ```
 
-Main class `uminho.sd.CargaSubscricoes`:
+CargaSubscricoes:
 ```
 CantinaTeste 2027-01-05 almoco 5 2000 450
 ```
@@ -37,10 +37,8 @@ Os geradores usam o prato de teste `p1`.
 
 ## Arranque
 
-Executar quatro configurações Application, pela ordem: `uminho.sd.RegistoServer`, `uminho.sd.EmentasServer`, `uminho.sd.ContasServer` e `uminho.sd.MarcacoesServer`. Manter os processos ativos.
+Ordem a executar: RegistoServer, EmentasServer, ContasServer e MarcacoesServer. Manter os processos ativos.
 
 ## Invariantes e limitações
 
 A reserva do lugar antecede o débito; o saldo não pode ficar negativo; operações monetárias e pedidos são idempotentes; cancelamentos só libertam o lugar após confirmação do reembolso. As filas de espera são FIFO e não bloqueiam uma thread do servidor por subscritor.
-
-O estado é mantido em memória. A terminação abrupta de um serviço pode perder o respetivo estado. A funcionalidade 3.2 de tolerância a falhas de componentes não está implementada; a funcionalidade avançada selecionada é a 3.1.
