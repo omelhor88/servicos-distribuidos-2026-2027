@@ -148,10 +148,36 @@ public class Cliente {
         try{OperacaoMarcacaoReply r=MarcacoesGrpc.newBlockingStub(c).cancelar(CancelarRequest.newBuilder().setMarcacaoId(a[2]).setPedidoId("cancelar:"+a[2]).build());System.out.println(r.getMensagem());}finally{Util.pararCanal(c);}
     }
     private static void listar(String reg,String[] a){
-        exigir(a,6,"listar <cantina> <AAAA-MM-DD> <refeicao> <prato_id>");ManagedChannel c=Util.canal(Util.resolver(reg,"marcacoes"));
-        try{ListarMarcacoesReply r=MarcacoesGrpc.newBlockingStub(c).listar(ListarMarcacoesRequest.newBuilder().setCantina(a[2]).setDia(a[3]).setRefeicao(a[4]).setPratoId(a[5]).build());
-            System.out.println("Lugares ocupados: "+r.getOcupados()+"/"+r.getCapacidade());
-            for(MarcacaoInfo m:r.getMarcacoesList())System.out.println(m.getMarcacaoId()+" | "+m.getUtilizador()+" | "+m.getEstado()+" | "+euros(m.getPrecoCentimos()));
+        exigir(a,5,"listar <cantina> <AAAA-MM-DD> <refeicao> [prato_id]");
+        ManagedChannel c=Util.canal(Util.resolver(reg,"marcacoes"));
+        try{
+            ListarMarcacoesRequest.Builder pedido=ListarMarcacoesRequest.newBuilder()
+                .setCantina(a[2]).setDia(a[3]).setRefeicao(a[4]);
+            if(a.length>5)pedido.setPratoId(a[5]);
+            ListarMarcacoesReply r=MarcacoesGrpc.newBlockingStub(c).listar(pedido.build());
+
+            if(r.getResumoPratosCount()>0){
+                System.out.println("Resumo de marcacoes - "+a[2]+" | "+a[3]+" | "+a[4]);
+                int total=0;
+                for(ResumoPrato p:r.getResumoPratosList()){
+                    System.out.println("\\nPrato "+p.getPratoId()+" - "+p.getPrato());
+                    System.out.println("Capacidade: "+p.getCapacidade());
+                    System.out.println("Lugares ocupados: "+p.getOcupados()+"/"+p.getCapacidade());
+                    System.out.println("Marcacoes confirmadas: "+p.getConfirmadas());
+                    total+=p.getConfirmadas();
+                }
+                System.out.println("\\nTotal de marcacoes confirmadas: "+total);
+            }else if(a.length<=5){
+                System.out.println("Nao existem pratos registados para essa refeicao.");
+            }else{
+                System.out.println("Capacidade: "+r.getCapacidade()+" | lugares ocupados: "+r.getOcupados());
+            }
+            if(r.getMarcacoesCount()>0){
+                System.out.println("\\nDetalhe das marcacoes:");
+                for(MarcacaoInfo m:r.getMarcacoesList())
+                    System.out.println(m.getMarcacaoId()+" | "+m.getUtilizador()+" | "+m.getPratoId()
+                        +" - "+m.getPrato()+" | "+m.getEstado()+" | "+euros(m.getPrecoCentimos()));
+            }else System.out.println("Ainda nao existem marcacoes.");
         }finally{Util.pararCanal(c);}
     }
     private static void servicos(String reg){
@@ -168,7 +194,7 @@ public class Cliente {
         System.out.println("  capacidade <cantina> <AAAA-MM-DD> <refeicao> <prato_id> <lugares>");
         System.out.println("  marcar <pedido_id> <utilizador> <cantina> <AAAA-MM-DD> <refeicao> <prato_id>");
         System.out.println("  subscrever <pedido_id> <utilizador> <cantina> <AAAA-MM-DD> <refeicao> <prato_id> [prazo_segundos]");
-        System.out.println("  cancelar <marcacao_id> | listar <cantina> <AAAA-MM-DD> <refeicao> <prato_id>");
+        System.out.println("  cancelar <marcacao_id> | listar <cantina> <AAAA-MM-DD> <refeicao> [prato_id]");
         System.out.println("Valores monetarios em centimos (450 = 4,50 EUR).");
     }
 }
