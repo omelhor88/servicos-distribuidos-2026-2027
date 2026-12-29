@@ -51,14 +51,36 @@ public class Cliente {
             System.out.println(r.getEncontrada()?"Saldo: "+euros(r.getSaldoCentimos()):"Conta inexistente");}finally{Util.pararCanal(c);}
     }
     private static void ementa(String reg,String[] a){
-        exigir(a,8,"ementa <cantina> <AAAA-MM-DD> <almoco|jantar> <prato_id> <prato> <preco_centimos>");
-        ManagedChannel c=Util.canal(Util.resolver(reg,"ementas"));
+        exigir(a,9,"ementa <cantina> <AAAA-MM-DD> <almoco|jantar> <prato_id> <prato> <preco_centimos> <capacidade>");
+        long preco=Long.parseLong(a[7]);
+        int lugares=Integer.parseInt(a[8]);
+        if(preco<0)throw new IllegalArgumentException("O preco nao pode ser negativo.");
+        if(lugares<=0)throw new IllegalArgumentException("A capacidade tem de ser superior a zero.");
+
+        ManagedChannel canalEmentas=Util.canal(Util.resolver(reg,"ementas"));
         try{
-            OperacaoReply r=EmentasGrpc.newBlockingStub(c).adicionarRefeicao(RefeicaoRequest.newBuilder()
+            OperacaoReply r=EmentasGrpc.newBlockingStub(canalEmentas).adicionarRefeicao(RefeicaoRequest.newBuilder()
                 .setCantina(a[2]).setDia(a[3]).setRefeicao(a[4]).setPratoId(a[5]).setPrato(a[6])
-                .setPrecoCentimos(Long.parseLong(a[7])).build());
+                .setPrecoCentimos(preco).build());
+            if(!r.getSucesso()){
+                System.out.println("Nao foi possivel adicionar a ementa: "+r.getMensagem());
+                return;
+            }
             System.out.println(r.getMensagem());
-        }finally{Util.pararCanal(c);}
+        }finally{Util.pararCanal(canalEmentas);}
+
+        ManagedChannel canalMarcacoes=Util.canal(Util.resolver(reg,"marcacoes"));
+        try{
+            OperacaoMarcacaoReply capacidade=MarcacoesGrpc.newBlockingStub(canalMarcacoes)
+                .definirCapacidade(CapacidadeRequest.newBuilder().setCantina(a[2]).setDia(a[3])
+                    .setRefeicao(a[4]).setPratoId(a[5]).setCapacidade(lugares).build());
+            if(capacidade.getSucesso()){
+                System.out.println("Capacidade configurada: "+lugares+" lugares.");
+            }else{
+                System.out.println("AVISO: a ementa foi criada, mas nao foi possivel configurar a capacidade: "
+                    +capacidade.getMensagem());
+            }
+        }finally{Util.pararCanal(canalMarcacoes);}
     }
     private static void ementas(String reg,String[] a){
         exigir(a,4,"ementas <cantina> <AAAA-MM-DD>");
@@ -141,7 +163,7 @@ public class Cliente {
         System.out.println("Cliente <comando> <argumentos...> (registo: "+Util.REGISTO_POR_OMISSAO+")");
         System.out.println("  servicos | cantinas | criar-conta <utilizador> <saldo_centimos>");
         System.out.println("  carregar <utilizador> <valor_centimos> <operacao_id> | saldo <utilizador>");
-        System.out.println("  ementa <cantina> <AAAA-MM-DD> <almoco|jantar> <prato_id> <prato> <preco_centimos>");
+        System.out.println("  ementa <cantina> <AAAA-MM-DD> <almoco|jantar> <prato_id> <prato> <preco_centimos> <capacidade>");
         System.out.println("  ementas <cantina> <AAAA-MM-DD>");
         System.out.println("  capacidade <cantina> <AAAA-MM-DD> <refeicao> <prato_id> <lugares>");
         System.out.println("  marcar <pedido_id> <utilizador> <cantina> <AAAA-MM-DD> <refeicao> <prato_id>");
