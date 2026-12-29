@@ -57,7 +57,7 @@ public class Carga {
                 ConsultarSaldoReply antes=ContasGrpc.newBlockingStub(cc).consultarSaldo(ConsultarSaldoRequest.newBuilder().setUtilizador(primeira.getUtilizador()).build());
                 String id="carga_"+sufixo+"_pedido_"+users.indexOf(primeira.getUtilizador());
                 MarcarReply repetida=MarcacoesGrpc.newBlockingStub(cm).marcar(MarcarRequest.newBuilder().setPedidoId(id).setUtilizador(primeira.getUtilizador())
-                    .setCantina(cantinaTeste).setDia(dia).setRefeicao(ref).build());
+                    .setCantina(cantinaTeste).setDia(dia).setRefeicao(ref).setPratoId("p1").build());
                 ConsultarSaldoReply depois=ContasGrpc.newBlockingStub(cc).consultarSaldo(ConsultarSaldoRequest.newBuilder().setUtilizador(primeira.getUtilizador()).build());
                 if(!repetida.getSucesso()||antes.getSaldoCentimos()!=depois.getSaldoCentimos())violacoes.add("repeticao do pedido alterou o saldo");
             }
