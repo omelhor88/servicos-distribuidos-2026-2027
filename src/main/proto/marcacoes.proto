@@ -19,7 +19,7 @@ message MarcarReply { bool sucesso = 1; string mensagem = 2; string marcacao_id 
 message CancelarRequest { string marcacao_id = 1; string pedido_id = 2; }
 message ListarMarcacoesRequest { string cantina = 1; string dia = 2; string refeicao = 3; string prato_id = 4; }
 message MarcacaoInfo { string marcacao_id = 1; string utilizador = 2; string cantina = 3; string dia = 4; string refeicao = 5; string estado = 6; int64 preco_centimos = 7; string prato_id = 8; string prato = 9; }
-message ListarMarcacoesReply { repeated MarcacaoInfo marcacoes = 1; int32 capacidade = 2; int32 ocupados = 3; }
+message ResumoPrato { string prato_id = 1; string prato = 2; int32 capacidade = 3; int32 ocupados = 4; int32 confirmadas = 5; }\nmessage ListarMarcacoesReply { repeated MarcacaoInfo marcacoes = 1; int32 capacidade = 2; int32 ocupados = 3; repeated ResumoPrato resumo_pratos = 4; }
 
 message SubscreverRequest {
   string pedido_id = 1;
