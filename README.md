@@ -14,7 +14,7 @@ O serviço Ementas guarda cada opção de prato como uma entrada independente, i
 - `ementas <cantina> <AAAA-MM-DD>`: consulta os pratos e preços dessa cantina nesse dia.
 - Ao definir capacidade, marcar ou subscrever, o cliente indica o `prato_id` escolhido.
 
-As capacidades, ocupações e filas FIFO são independentes por prato. O preço debitado é obtido pelo serviço Ementas.
+As capacidades, ocupações e filas FIFO são independentes por prato. O preço debitado é obtido pelo serviço Ementas. O comando `listar` sem `prato_id` apresenta um resumo de todos os pratos da refeição, incluindo capacidade, ocupação e marcações confirmadas; pode receber `prato_id` opcional para consultar apenas um prato.
 
 ## Comandos do Cliente
 
@@ -30,7 +30,7 @@ Main class: `uminho.sd.Cliente`. Os argumentos não incluem o endereço do Regis
 | Consultar ementa | `ementas Gualtar 2027-01-05` |
 | Definir capacidade | `capacidade Gualtar 2027-01-05 almoco p1 2` |
 | Marcar prato escolhido | `marcar pedido-001 ana Gualtar 2027-01-05 almoco p1` |
-| Listar marcações | `listar Gualtar 2027-01-05 almoco p1` |
+| Listar marcações de todos os pratos | `listar Gualtar 2027-01-05 almoco` |\n| Listar marcações de um prato | `listar Gualtar 2027-01-05 almoco p1` |
 | Subscrever prato esgotado | `subscrever pedido-002 bruno Gualtar 2027-01-05 almoco p1 60` |
 | Consultar saldo | `saldo ana` |
 | Cancelar marcação | `cancelar pedido-001` |
