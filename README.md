@@ -41,4 +41,4 @@ Ordem a executar: RegistoServer, EmentasServer, ContasServer e MarcacoesServer. 
 
 ## Invariantes e limitações
 
-A reserva do lugar antecede o débito; o saldo não pode ficar negativo; operações monetárias e pedidos são idempotentes; cancelamentos só libertam o lugar após confirmação do reembolso. As filas de espera são FIFO e não bloqueiam uma thread do servidor por subscritor.
+A reserva do lugar antecede o débito; o saldo não pode ficar negativo; operações monetárias e pedidos são idempotentes; cancelamentos só libertam o lugar após confirmação do reembolso. As filas de espera são FIFO e não bloqueiam uma thread do servidor por subscritor. 
