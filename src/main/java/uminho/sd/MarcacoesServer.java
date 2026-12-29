@@ -351,11 +351,37 @@ public class MarcacoesServer {
 
         @Override public void listar(ListarMarcacoesRequest p,StreamObserver<ListarMarcacoesReply> r) {
             ListarMarcacoesReply.Builder b=ListarMarcacoesReply.newBuilder();
-            String chave=Util.chave(p.getCantina(),p.getDia(),p.getRefeicao())+"|"+p.getPratoId();
+
+            // Sem prato_id, consultar primeiro todas as opcoes da ementa para este dia.
+            List<ConsultarRefeicaoReply> pratos=new ArrayList<>();
+            try{
+                if(!p.getCantina().isBlank()&&!p.getDia().isBlank()){
+                    ListarRefeicoesReply e=ementas.withDeadlineAfter(4,TimeUnit.SECONDS).listarRefeicoes(
+                        ListarRefeicoesRequest.newBuilder().setCantina(p.getCantina()).setDia(p.getDia()).build());
+                    for(ConsultarRefeicaoReply f:e.getRefeicoesList()){
+                        if(p.getRefeicao().isBlank()||f.getRefeicao().equalsIgnoreCase(p.getRefeicao())){
+                            if(p.getPratoId().isBlank()||f.getPratoId().equals(p.getPratoId()))pratos.add(f);
+                        }
+                    }
+                }
+            }catch(StatusRuntimeException e){
+                r.onError(io.grpc.Status.UNAVAILABLE.withDescription(
+                    "Nao foi possivel consultar as opcoes da ementa: "+Util.mensagemErro(e)).asRuntimeException());
+                return;
+            }
+
             lock.lock();
             try{
-                if(!p.getCantina().isBlank()&&!p.getDia().isBlank()&&!p.getRefeicao().isBlank())
-                    b.setCapacidade(capacidades.getOrDefault(chave,0)).setOcupados(ocupados.getOrDefault(chave,0));
+                for(ConsultarRefeicaoReply prato:pratos){
+                    String chave=Util.chave(prato.getCantina(),prato.getDia(),prato.getRefeicao())+"|"+prato.getPratoId();
+                    int capacidade=capacidades.getOrDefault(chave,0);
+                    int ocupacao=ocupados.getOrDefault(chave,0);
+                    int confirmadas=(int)marcacoes.values().stream()
+                        .filter(m->m.chave.equals(chave)&&m.estado.equals("CONFIRMADA")).count();
+                    b.addResumoPratos(ResumoPrato.newBuilder().setPratoId(prato.getPratoId())
+                        .setPrato(prato.getPrato()).setCapacidade(capacidade).setOcupados(ocupacao)
+                        .setConfirmadas(confirmadas));
+                }
                 marcacoes.values().stream()
                     .filter(m->p.getCantina().isBlank()||m.cantina.equalsIgnoreCase(p.getCantina()))
                     .filter(m->p.getDia().isBlank()||m.dia.equals(p.getDia()))
@@ -364,6 +390,10 @@ public class MarcacoesServer {
                     .forEach(m->b.addMarcacoes(MarcacaoInfo.newBuilder().setMarcacaoId(m.id).setUtilizador(m.utilizador)
                         .setCantina(m.cantina).setDia(m.dia).setRefeicao(m.refeicao).setEstado(m.estado)
                         .setPrecoCentimos(m.preco).setPratoId(m.pratoId).setPrato(m.prato)));
+                if(!p.getPratoId().isBlank()&&pratos.size()==1){
+                    String chave=Util.chave(p.getCantina(),p.getDia(),p.getRefeicao())+"|"+p.getPratoId();
+                    b.setCapacidade(capacidades.getOrDefault(chave,0)).setOcupados(ocupados.getOrDefault(chave,0));
+                }
             }finally{lock.unlock();}
             r.onNext(b.build());r.onCompleted();
         }
